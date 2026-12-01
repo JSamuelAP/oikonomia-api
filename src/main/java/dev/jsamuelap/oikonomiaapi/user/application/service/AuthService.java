@@ -1,6 +1,7 @@
 package dev.jsamuelap.oikonomiaapi.user.application.service;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase
   private final RefreshTokenRepositoryPort refreshTokenRepository;
 
   public static final String INVALID_REFRESH_TOKEN_MESSAGE = "Refresh token inválido";
+  public static final String INVALID_CREDENTIALS_MESSAGE = "Email o contraseña incorrectos";
 
   @Override
   @Transactional
@@ -53,12 +55,18 @@ public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase
   @Override
   @Transactional()
   public AuthenticationResult authenticate(AuthenticateUserCommand command) {
-    User user = userRepository.findByEmail(command.email())
-      .orElseThrow(() -> new AuthenticationException("Email o contraseña incorrectos"));
+    Optional<User> foundUser = userRepository.findByEmail(command.email());
 
-    if (!passwordEncoder.matches(command.rawPassword(), user.getPasswordHash())) {
-      throw new AuthenticationException("Email o contraseña incorrectos");
+    // Siempre se ejecuta BCrypt, aunque el email no exista, para que el tiempo de
+    // respuesta no revele si está registrado
+    String hashToCheck = foundUser.map(User::getPasswordHash).orElseGet(passwordEncoder::dummyHash);
+    boolean passwordMatches = passwordEncoder.matches(command.rawPassword(), hashToCheck);
+
+    if (foundUser.isEmpty() || !passwordMatches) {
+      throw new AuthenticationException(INVALID_CREDENTIALS_MESSAGE);
     }
+
+    User user = foundUser.get();
 
     String accessToken = tokenGenerator.generateAccessToken(user.getId(), user.getEmail());
     String rawRefreshToken = tokenGenerator.generateRefreshToken(user.getId());

@@ -207,6 +207,9 @@ Así manejé algunos problemas de seguridad:
 - **Tipos de tokens**: Se valida el claim `type` en el filtro JWT.
 - **Base de datos filtrada:** Las contraseñas se almacenan con BCrypt y los refresh tokens como hash SHA-256.
 - **Enumeración de usuarios:** Un login incorrecto no distingue si fue por el email o contraseña.
+- **Ataque de temporización en el login:** Si el email no existe, la contraseña se compara contra un hash BCrypt
+  ficticio generado al arrancar la aplicación. Así ambos casos ejecutan BCrypt y tardan lo mismo, y el tiempo de
+  respuesta no revela si el email está registrado.
 - **Rate limiting:** Uso Bucket4j con Caffeine como caché para limitar las solicitudes:
     - **Políticas por defecto:** login 5 solicitudes con recarga de 10 tokens cada 15 min; signup 5 con 5 cada hora;
       refresh 10 con 10 cada minuto; el resto de la API 120 con 120 cada minuto.
@@ -226,7 +229,6 @@ privados de vulnerabilidades.
 
 Pendientes:
 
-- Mitigación de ataque de temporización en el login
 - El access token revocado sigue siendo vigente hasta que expira
 - Logout cierra todas las sesiones, no solo una
 - Los buckets de rate limit viven en memoria, así que son por instancia y se reinician con la aplicación.
@@ -252,7 +254,8 @@ Convenciones:
 Más de 400 test:
 
 - Pruebas unitarias para validar las invariantes de los modelos de dominio. Utilicé JUnit y AssertJ.
-- Pruebas unitarias de servicios. Utilicé Mockito para simular el comportamiento de otros componentes.
+- Pruebas unitarias de servicios. Utilicé Mockito para simular el comportamiento de otros componentes. Incluyen que el
+  login ejecute BCrypt aunque el email no exista, para evitar ataques de temporización.
 - Pruebas de persistencia en los adaptadores para validar consultas, restricciones y modificaciones en una base de datos
   real. Estas pruebas se ejecutan en Testcontainers.
 - Pruebas de extremo a extremo en el flujo completo de autenticación. RestTestClient y Testcontainers me permiten
