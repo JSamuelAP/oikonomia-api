@@ -54,6 +54,7 @@ class AuthServiceTest {
   public static final String USER_EMAIL = "sam@example.com";
   public static final String USER_RAW_PASSWORD = "Password123!";
   public static final String USER_HASHED_PASSWORD = "hashed-value";
+  public static final String DUMMY_HASH = "dummy-hash";
 
   @BeforeEach
   void setUp() {
@@ -98,6 +99,34 @@ class AuthServiceTest {
     @DisplayName("Should reject authentication when email does not exist")
     void shouldRejectWhenEmailDoesNotExists() {
       when(userRepository.findByEmail(USER_EMAIL)).thenReturn(Optional.empty());
+      when(passwordEncoder.dummyHash()).thenReturn(DUMMY_HASH);
+      when(passwordEncoder.matches(USER_RAW_PASSWORD, DUMMY_HASH)).thenReturn(false);
+
+      var command = new AuthenticateUserCommand(USER_EMAIL, USER_RAW_PASSWORD);
+      assertThatThrownBy(() -> authService.authenticate(command)).isInstanceOf(AuthenticationException.class)
+        .hasMessageContaining("Email o contraseña incorrectos");
+
+      verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should check password against dummy hash when email does not exist to prevent timing attacks")
+    void shouldCheckPasswordAgainstDummyHashWhenEmailDoesNotExist() {
+      when(userRepository.findByEmail(USER_EMAIL)).thenReturn(Optional.empty());
+      when(passwordEncoder.dummyHash()).thenReturn(DUMMY_HASH);
+
+      var command = new AuthenticateUserCommand(USER_EMAIL, USER_RAW_PASSWORD);
+      assertThatThrownBy(() -> authService.authenticate(command)).isInstanceOf(AuthenticationException.class);
+
+      verify(passwordEncoder).matches(USER_RAW_PASSWORD, DUMMY_HASH);
+    }
+
+    @Test
+    @DisplayName("Should reject authentication when email does not exist even if dummy hash matches")
+    void shouldRejectWhenEmailDoesNotExistEvenIfDummyHashMatches() {
+      when(userRepository.findByEmail(USER_EMAIL)).thenReturn(Optional.empty());
+      when(passwordEncoder.dummyHash()).thenReturn(DUMMY_HASH);
+      when(passwordEncoder.matches(USER_RAW_PASSWORD, DUMMY_HASH)).thenReturn(true);
 
       var command = new AuthenticateUserCommand(USER_EMAIL, USER_RAW_PASSWORD);
       assertThatThrownBy(() -> authService.authenticate(command)).isInstanceOf(AuthenticationException.class)
