@@ -1,3 +1,5 @@
 * text=auto eol=lf
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Dependabot lo commitea con CRLF: guardar sus bytes tal cual, sin conversión
+mvnw.cmd -text
