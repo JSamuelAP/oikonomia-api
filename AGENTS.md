@@ -1,65 +1,58 @@
 # AGENTS.md
 
-## Project Overview
+Instrucciones para agentes de código (Claude Code incluido) en este repositorio.
 
-Java 25, Spring Boot 4.1.1, Maven wrapper. Modulith architecture with DDD modules: `user`, `category`, `transaction`,
-`budget`, `shared`.
+> No crees `CLAUDE.md` ni `CLAUDE.local.md` en el repo: si existen, Claude Code deja de leer este archivo.
 
-## Key Commands
+## Comandos
 
-| Task            | Command                                                 |
-|-----------------|---------------------------------------------------------|
-| Build           | `./mvnw compile`                                        |
-| Run (dev)       | `./mvnw spring-boot:run -Dspring.profiles.active=dev`   |
-| Test            | `./mvnw test` (uses Testcontainers - requires Docker)   |
-| Verify (CI)     | `./mvnw verify` (runs spotless, checkstyle, PMD, tests) |
-| Format check    | `./mvnw spotless:check`                                 |
-| Format apply    | `./mvnw spotless:apply`                                 |
-| Checkstyle only | `./mvnw checkstyle:check`                               |
-| PMD only        | `./mvnw pmd:check`                                      |
+En Windows usa `./mvnw.cmd` en lugar de `./mvnw`.
 
-## Git Hooks (auto-installed via Maven initialize phase)
+- `./mvnw verify`: verificación completa. Spotless, Checkstyle, tests y PMD. Es lo que corren el hook `pre-push` y
+  la CI; debe pasar antes de abrir un PR.
+- `./mvnw test -Dtest=NombreClaseTest` o `-Dtest=NombreClaseTest#metodo`: un solo test.
+- `./mvnw spotless:apply`: aplica el formato. El hook `pre-commit` ejecuta `./mvnw spotless:check` y rechaza el
+  commit si hay diferencias.
+- Los tests de persistencia y de extremo a extremo usan Testcontainers: necesitan Docker corriendo.
+- `docker compose up -d` levanta solo PostgreSQL para correr la API en local.
 
-- **pre-commit**: `./mvnw spotless:check`
-- **pre-push**: `./mvnw verify`
+## Variables de entorno
 
-## Architecture Notes
+Se leen del entorno o de `.env` (copia de `.env.example`, ignorado por git). Nunca escribas valores reales en el
+código, los tests ni la documentación.
 
-- **Spring Modulith** enforces module boundaries - verify with `./mvnw spring-modulith:verify`
-- **Modular monolith** architecture with Spring Boot modules: user (auth), category, transaction, budget, shared
-  (security, exceptions, config)
-- **Hexagonal/DDD** architecture: each module has `domain` (model, ports), `application` (services), `infrastructure`
-  (rest, persistence)
-- MapStruct for mapping, Lombok for boilerplate, JJWT for tokens
-- Code in English, user-facing messages in Spanish
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`: obligatorias, sin valor por defecto.
+- `SERVER_PORT`: opcional, por defecto `8081`.
 
-## Configuration
+## Flujo de git
 
-| Profile | File                                  | Key Settings                                                       |
-|---------|---------------------------------------|--------------------------------------------------------------------|
-| default | `application.yaml`                    | Port 8081, DB via env vars, JWT secret via env, cookie-secure=true |
-| dev     | `application-dev.yaml`                | ddl-auto=none, show-sql=true, cookie-secure=false                  |
-| test    | `src/test/resources/application.yaml` | Fixed test JWT secret                                              |
+1. Todo cambio parte de un issue.
+2. Rama desde `main` para ese issue.
+3. PR hacia `main` (no admite commits directos) usando la plantilla de `.github/pull_request_template.md`.
+4. Se integra con squash: el título del PR se convierte en el commit de `main`, así que va en Conventional Commits
+   (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `ci:`, `chore:`...).
 
-Required env vars: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `SERVER_PORT` (optional)
+## Specs
 
-## Code Quality Rules
+Las features nuevas se describen en `docs/specs/` antes de implementarse. Sin spec, no hay implementación.
 
-- **Spotless**: Eclipse formatter, 120 char line width, 2-space indent, removes unused imports, sorts imports (java,
-  javax, org, com, dev)
-- **Checkstyle**: Max method length 60, max params 11, max cyclomatic complexity 10, max returns 5 (3 for void), no star
-  imports, FinalClass, AbbreviationAsWordInName (max 2 chars), package-private fields disallowed
-- **PMD**: Rulesets: bestpractices (excl. ImplicitFunctionalInterface), errorprone, performance
+## Decisiones deliberadas (no "simplificar")
 
-## Testing
+- **Cero relaciones JPA entre módulos.** Las entidades de un módulo guardan el UUID de otro módulo, nunca
+  `@ManyToOne`/`@OneToMany` hacia él. Los datos de otro módulo se piden a través de su interfaz nombrada.
+- **Un puerto propio por consumidor.** `budget` y `transaction` tienen cada uno su `CategoryLookupPort` y su
+  `CategorySummary`, aunque sean idénticos. No unificarlos en un tipo compartido: cada módulo es dueño de su contrato.
+- **DTOs de create y update separados**, aunque hoy tengan los mismos campos.
+- **`Persistable<UUID>` en las entidades JPA.** El dominio genera los IDs; sin el indicador de entidad nueva,
+  Spring Data las trataría como existentes (`merge`: un `SELECT` extra y riesgo de sobrescribir una fila).
+- **Enums internos fuera de la interfaz nombrada.** `FlowType` es del dominio de `category`; en el borde de la
+  interfaz nombrada (`category/domain/port/in`) se convierte a `String`. Ningún tipo interno debe filtrarse a otro
+  módulo.
 
-- Testcontainers with PostgreSQL 18-alpine (auto-started)
-- Test config in `src/test/resources/application.yaml`
-- Run single test: `./mvnw test -Dtest=ClassName#methodName`
+## Trampas conocidas
 
-## Common Pitfalls
-
-1. Docker must be running for tests (Testcontainers)
-2. `./mvnw verify` must pass before push (enforced by pre-push hook)
-3. Spotless formatting is strict - run `./mvnw spotless:apply` before committing
-4. Checkstyle fails on method length > 60 lines
+- `ModularityTest` ejecuta `ApplicationModules.verify()`: falla si un módulo usa algo de otro fuera de su interfaz
+  nombrada o si se crea un ciclo. Arregla la dependencia, no el test.
+- Consultas por mes: rango semiabierto `fecha >= inicioDeMes AND fecha < inicioDelMesSiguiente`. Nunca apliques
+  funciones (`EXTRACT`, `date_trunc`, `MONTH()`...) sobre `transaction_date`: invalidan el índice
+  `(user_id, transaction_date)`.
