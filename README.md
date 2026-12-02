@@ -15,6 +15,7 @@ autenticación con JWT.
 - [API](#api)
 - [Pruebas](#pruebas)
 - [Calidad y CI/CD](#calidad-y-cicd)
+- [Desarrollo con agentes](#desarrollo-con-agentes)
 - [Primeros pasos](#primeros-pasos)
 - [Comandos](#comandos)
 - [Frontend](#frontend)
@@ -139,10 +140,12 @@ planeados.
 │   │   ├── ci.yml                            Pipeline de CI
 │   │   └── codeql.yml                        Análisis de seguridad
 │   └── dependabot.yml                        Actualizaciones de dependencias
+├── .claude/                                  Configuración de Claude Code (permisos y reglas por ruta)
 ├── .githooks/                                Hooks pre-commit y pre-push
 ├── config/                                   Reglas de Checkstyle, PMD y Spotless
 ├── docs/
-│   └── images/                               Diagramas y capturas
+│   ├── images/                               Diagramas y capturas
+│   └── specs/                                Specs de features y plantilla
 ├── src/
 │   ├── main/
 │   │   ├── java/com/[paquete]/
@@ -165,6 +168,7 @@ planeados.
 │   │       ├── application.yaml              Configuración base y perfiles
 │   │       └── db/migration/                 Migraciones de Flyway
 │   └── test/java/                            Pruebas (espejo de main)
+├── AGENTS.md                                 Instrucciones para agentes de código
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .env.example
@@ -285,6 +289,39 @@ desarrollo:
 
 La rama `main` no puede recibir commits directamente; deben integrarse mediante pull requests. Incluyo plantillas para
 abrir issued y pull requests.
+
+## Desarrollo con agentes
+
+Uso agentes de código (principalmente Claude Code) para desarrollar. Las instrucciones viven en el repositorio para que
+cualquier agente trabaje con las mismas reglas.
+
+### Obligatorio (versionado)
+
+- **`AGENTS.md`:** fuente de instrucciones para cualquier agente: comandos, variables de entorno, flujo de git,
+  decisiones deliberadas y trampas conocidas.
+- **`.claude/`:** lo propio de Claude Code. `settings.json` define los permisos y `rules/` contiene reglas que se
+  cargan según la ruta del código que se toca.
+- **No crear `CLAUDE.md` ni `CLAUDE.local.md`:** si existen, Claude Code deja de leer `AGENTS.md`.
+
+### Flujo de trabajo
+
+1. **Issue:** se crea en el proyecto con sus etiquetas (`gh issue create --project Oikonomia --label <etiqueta>`) y
+   debe quedar en la columna `Backlog`.
+2. **Spec:** la feature se describe en `docs/specs/` a partir de la [plantilla](docs/specs/_plantilla.md). Sin spec,
+   no hay implementación.
+3. **Plan:** el agente propone cómo implementarla antes de escribir código (plan mode si toca más de un módulo).
+4. **Implementación con verificación:** `./mvnw verify` debe pasar.
+5. **Revisión con contexto fresco:** una sesión nueva, que no implementó el cambio, revisa el diff contra la spec.
+6. **PR, CI y squash:** PR hacia `main` con la plantilla y las etiquetas del issue (`gh pr create --label <etiqueta>`),
+   CI en verde e integración con squash; el título va en Conventional Commits.
+
+### Opcional (de usuario, no versionado)
+
+Herramientas que uso en mi configuración de usuario. El repositorio no depende de ellas:
+
+- **ponytail:** plugin que empuja al agente a hacer el cambio más pequeño que resuelve el problema.
+- **Context7:** servidor MCP con documentación actualizada de librerías.
+- **Plugin LSP de Java:** navegación y diagnósticos del código Java para el agente.
 
 ## Primeros pasos
 

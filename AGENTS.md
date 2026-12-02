@@ -26,12 +26,19 @@ código, los tests ni la documentación.
 
 ## Flujo de git
 
-1. Todo cambio parte de un issue. Créalo con `gh issue create --project Oikonomia` y verifica que quede en la
-   columna `Backlog`; si no, muévelo.
+1. Todo cambio parte de un issue. Créalo con `gh issue create --project Oikonomia --label <etiqueta>` y verifica que
+   quede en la columna `Backlog`; si no, muévelo.
 2. Rama desde `main` para ese issue.
-3. PR hacia `main` (no admite commits directos) usando la plantilla de `.github/pull_request_template.md`.
+3. PR hacia `main` (no admite commits directos) usando la plantilla de `.github/pull_request_template.md` y las
+   etiquetas del issue: `gh pr create --label <etiqueta>`.
 4. Se integra con squash: el título del PR se convierte en el commit de `main`, así que va en Conventional Commits
    (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `ci:`, `chore:`...).
+
+Etiquetas (usa solo las existentes, `gh label list`):
+
+- Una de tipo: `enhancement` (feature), `bug`, `documentation`, `security` o `dependencies`.
+- Extras si aplican: `java` si el PR toca código Java, `api`.
+- Las de triage (`duplicate`, `invalid`, `wontfix`, `question`...) no se ponen al crear.
 
 ## Specs
 
