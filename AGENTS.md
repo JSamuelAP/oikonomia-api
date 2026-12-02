@@ -26,7 +26,8 @@ código, los tests ni la documentación.
 
 ## Flujo de git
 
-1. Todo cambio parte de un issue.
+1. Todo cambio parte de un issue. Créalo con `gh issue create --project Oikonomia` y verifica que quede en la
+   columna `Backlog`; si no, muévelo.
 2. Rama desde `main` para ese issue.
 3. PR hacia `main` (no admite commits directos) usando la plantilla de `.github/pull_request_template.md`.
 4. Se integra con squash: el título del PR se convierte en el commit de `main`, así que va en Conventional Commits
