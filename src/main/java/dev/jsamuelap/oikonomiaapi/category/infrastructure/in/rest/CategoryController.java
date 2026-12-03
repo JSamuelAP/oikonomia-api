@@ -41,7 +41,8 @@ public class CategoryController {
   private final CategoryRestMapper mapper;
 
   @GetMapping()
-  @Operation(summary = "Get all categories", description = "Retrieves a list of all categories for the authenticated user")
+  @Operation(summary = "Get all categories",
+    description = "Retrieves a list of all categories for the authenticated user")
   @ApiResponse(responseCode = "200", description = "List of categories retrieved successfully")
   public ResponseEntity<List<CategoryResponse>> getAll(
     @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedPrincipal principal) {
@@ -64,7 +65,8 @@ public class CategoryController {
   @ApiResponse(responseCode = "201", description = "Category created successfully")
   @ApiResponse(responseCode = "409", description = "Category with this name and flow type already exists for the user")
   public ResponseEntity<Void> create(
-    @Parameter(description = "Category creation request", required = true) @Valid @RequestBody CreateCategoryRequest request,
+    @Parameter(description = "Category creation request",
+      required = true) @Valid @RequestBody CreateCategoryRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID categoryId = createCategoryUseCase.createCategory(mapper.toCommand(request, principal.userId()));
     return ResponseEntity.created(URI.create("/api/v1/categories/" + categoryId)).build();

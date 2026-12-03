@@ -2,6 +2,7 @@
 <profiles version="13">
   <profile kind="CodeFormatterProfile" name="Custom 120 and 2 spaces" version="13">
     <setting id="org.eclipse.jdt.core.formatter.lineSplit" value="120"/>
+    <setting id="org.eclipse.jdt.core.formatter.alignment_for_arguments_in_annotation" value="16"/>
 
     <setting id="org.eclipse.jdt.core.formatter.tabulation.char" value="space"/>
 

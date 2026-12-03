@@ -71,7 +71,8 @@ public class MonthlyBudgetController {
   }
 
   @GetMapping("/{id}")
-  @Operation(summary = "Get monthly budget by ID", description = "Retrieves detailed information for a specific monthly budget")
+  @Operation(summary = "Get monthly budget by ID",
+    description = "Retrieves detailed information for a specific monthly budget")
   @ApiResponse(responseCode = "200", description = "Monthly budget retrieved successfully")
   public ResponseEntity<MonthlyBudgetDetailResponse> get(
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal,
@@ -81,30 +82,35 @@ public class MonthlyBudgetController {
   }
 
   @PostMapping()
-  @Operation(summary = "Create a new monthly budget", description = "Creates a new monthly budget for the authenticated user")
+  @Operation(summary = "Create a new monthly budget",
+    description = "Creates a new monthly budget for the authenticated user")
   @ApiResponse(responseCode = "201", description = "Monthly budget created successfully")
   @ApiResponse(responseCode = "409", description = "Monthly budget for this category and period already exists")
   public ResponseEntity<Void> create(
-    @Parameter(description = "Monthly budget creation request", required = true) @Valid @RequestBody final CreateMonthlyBudgetRequest request,
+    @Parameter(description = "Monthly budget creation request",
+      required = true) @Valid @RequestBody final CreateMonthlyBudgetRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID monthlyBudgetId = createMonthlyBudgetUseCase.create(mapper.toCommand(request, principal.userId()));
     return ResponseEntity.created(URI.create("/api/v1/monthly-budgets/" + monthlyBudgetId)).build();
   }
 
   @PutMapping("/{id}")
-  @Operation(summary = "Update a monthly budget", description = "Updates an existing monthly budget for the authenticated user")
+  @Operation(summary = "Update a monthly budget",
+    description = "Updates an existing monthly budget for the authenticated user")
   @ApiResponse(responseCode = "204", description = "Monthly budget updated successfully")
   @ApiResponse(responseCode = "409", description = "Monthly budget for this category and period already exists")
   public ResponseEntity<Void> update(
     @Parameter(description = "Monthly budget ID", required = true) @PathVariable final UUID id,
-    @Parameter(description = "Monthly budget update request", required = true) @Valid @RequestBody final UpdateMonthlyBudgetRequest request,
+    @Parameter(description = "Monthly budget update request",
+      required = true) @Valid @RequestBody final UpdateMonthlyBudgetRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     updateMonthlyBudgetUseCase.update(mapper.toCommand(request, id, principal.userId()));
     return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/{id}")
-  @Operation(summary = "Delete a monthly budget", description = "Deletes a monthly budget by ID for the authenticated user")
+  @Operation(summary = "Delete a monthly budget",
+    description = "Deletes a monthly budget by ID for the authenticated user")
   @ApiResponse(responseCode = "204", description = "Monthly budget deleted successfully")
   public ResponseEntity<Void> delete(
     @Parameter(description = "Monthly budget ID", required = true) @PathVariable final UUID id,

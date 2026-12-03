@@ -26,7 +26,8 @@ public class UserProfileController {
   private final GetUserUseCase getUserUseCase;
 
   @GetMapping("/me")
-  @Operation(summary = "Get authenticated user profile", description = "Retrieves the profile of the currently authenticated user")
+  @Operation(summary = "Get authenticated user profile",
+    description = "Retrieves the profile of the currently authenticated user")
   @ApiResponse(responseCode = "200", description = "User profile retrieved successfully")
   public ResponseEntity<UserProfile> me(
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
