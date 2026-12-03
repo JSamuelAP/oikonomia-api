@@ -1,0 +1,51 @@
+name: Reporte de bug
+description: Algo en la API no funciona como se espera
+labels: [bug]
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: No pegues tokens, contraseñas ni datos reales. Las vulnerabilidades se reportan en privado (ver `SECURITY.md`).
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción
+    validations:
+      required: true
+  - type: input
+    id: endpoint
+    attributes:
+      label: Endpoint y método
+      placeholder: "MÉTODO /ruta"
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducir
+      description: Incluye el request de ejemplo.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Comportamiento esperado
+    validations:
+      required: true
+  - type: textarea
+    id: obtenido
+    attributes:
+      label: Comportamiento obtenido
+      description: Respuesta recibida o `ProblemDetail`.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión o commit
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto adicional

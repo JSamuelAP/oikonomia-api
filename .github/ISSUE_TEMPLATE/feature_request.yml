@@ -1,0 +1,35 @@
+name: Solicitud de feature
+description: Propón una funcionalidad nueva
+labels: [enhancement]
+type: Feature
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: checkboxes
+    id: spec
+    attributes:
+      label: Spec
+      options:
+        - label: La feature tiene o tendrá spec en `docs/specs/`
+          required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas

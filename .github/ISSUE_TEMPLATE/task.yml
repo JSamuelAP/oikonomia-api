@@ -1,0 +1,35 @@
+name: Tarea / mantenimiento
+description: Documentación, CI y tareas de mantenimiento
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: Al crear el issue, asígnale la etiqueta `documentation` o `enhancement`.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto
+    validations:
+      required: true
+  - type: textarea
+    id: cambios
+    attributes:
+      label: Cambios
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Criterios de aceptación
+    validations:
+      required: true
+  - type: textarea
+    id: fuera-de-alcance
+    attributes:
+      label: Fuera de alcance
