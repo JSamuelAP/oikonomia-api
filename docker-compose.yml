@@ -25,7 +25,7 @@ services:
     env_file: .env
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/oikonomia
-      SERER_PORT: 8080
+      SERVER_PORT: 8080
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
     ports:
       - "8081:8080"
