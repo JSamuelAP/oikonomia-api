@@ -7,7 +7,15 @@
       "PowerShell(./mvnw *)",
       "PowerShell(./mvnw.cmd *)",
       "Bash(gh issue view *)",
-      "PowerShell(gh issue view *)"
+      "PowerShell(gh issue view *)",
+      "Bash(gh pr view *)",
+      "PowerShell(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "PowerShell(gh pr checks *)",
+      "Bash(gh run view *)",
+      "PowerShell(gh run view *)",
+      "Bash(gh label list *)",
+      "PowerShell(gh label list *)"
     ],
     "ask": [
       "Bash(git push *)",

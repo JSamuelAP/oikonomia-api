@@ -1,9 +1,27 @@
+### Build ###
+target
+Dockerfile
+.dockerignore
+mvnw.cmd
+docker-compose.yml
+
+### Git y CI ###
 .git
 .github
+.githooks
+.gitattributes
+
+### IDEs y herramientas ###
 .idea
 .vscode
 .claude
-target
+.editorconfig
+config
+
+### Documentación ###
+docs
 *.md
-docker-compose.yml
+LICENSE
+
+### Entorno ###
 .env*
