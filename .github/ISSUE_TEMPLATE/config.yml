@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar una vulnerabilidad
+    url: https://github.com/JSamuelAP/oikonomia-api/security/advisories/new
+    about: Reporte privado. No abras issues públicos (ver SECURITY.md).
+  - name: Problemas de la interfaz
+    url: https://github.com/JSamuelAP/oikonomia-ui/issues
+    about: Repórtalos en el repositorio del frontend.
