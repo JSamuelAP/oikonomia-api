@@ -278,11 +278,11 @@ Me gusta que las decisiones de formateo y codificación las tomen las herramient
 desarrollo:
 
 - **Hooks locales:** `pre-commit` válida el formato con Spotless. `pre-push` válida codificación y tests.
-- **CI:** GitHub Actions ejecuta verify con Testcontainers. Al integrar en main o develop, construye la imagen.
+- **CI:** GitHub Actions ejecuta verify con Testcontainers. Construye la imagen en cada PR a `main` y al integrar.
 - **Seguridad:** GitHub Actions ejecuta el análisis estático de CodeQL sobre el código Java y los workflows. Corre en
   cada push/PR a `main`, semanalmente y bajo demanda.
-- **Dependabot:** mantiene actualizadas las dependencias de Maven, las acciones de GitHub Actions y la imagen de
-  Docker abriendo pull requests automáticos.
+- **Dependabot:** mantiene actualizadas las dependencias de Maven, las acciones de GitHub Actions y las imágenes de
+  Docker (`Dockerfile` y `docker-compose.yml`) abriendo pull requests automáticos.
 - **Docker:** Multietapa, aprovecho las capas separadas de Spring Boot para optimizar la imagen. Las acciones de
   Docker del CI se fijan por commit SHA (no por tag) para evitar que una versión comprometida inyecte código.
 - **CD:** próximamente
