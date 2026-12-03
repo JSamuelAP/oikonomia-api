@@ -297,6 +297,10 @@
             <format>
               <includes>
                 <include>.gitignore</include>
+                <include>.dockerignore</include>
+                <include>.editorconfig</include>
+                <include>docker-compose.yml</include>
+                <include>.github/**/*.yml</include>
                 <include>.gitattributes</include>
                 <include>config/**/*.xml</include>
                 <include>src/**/*.properties</include>
@@ -328,6 +332,13 @@
           <includeTestSourceDirectory>true</includeTestSourceDirectory>
           <violationSeverity>error</violationSeverity>
         </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>14.5.0</version>
+          </dependency>
+        </dependencies>
         <executions>
           <execution>
             <id>checkstyle</id>

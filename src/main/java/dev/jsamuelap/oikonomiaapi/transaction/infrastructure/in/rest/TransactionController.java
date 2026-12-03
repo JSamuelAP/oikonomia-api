@@ -72,7 +72,8 @@ public class TransactionController {
   }
 
   @GetMapping("/{id}")
-  @Operation(summary = "Get transaction by ID", description = "Retrieves detailed information for a specific transaction")
+  @Operation(summary = "Get transaction by ID",
+    description = "Retrieves detailed information for a specific transaction")
   @ApiResponse(responseCode = "200", description = "Transaction retrieved successfully")
   public ResponseEntity<TransactionDetailResponse> get(
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal,
@@ -85,18 +86,21 @@ public class TransactionController {
   @Operation(summary = "Create a new transaction", description = "Creates a new transaction for the authenticated user")
   @ApiResponse(responseCode = "201", description = "Transaction created successfully")
   public ResponseEntity<Void> create(
-    @Parameter(description = "Transaction creation request", required = true) @Valid @RequestBody final CreateTransactionRequest request,
+    @Parameter(description = "Transaction creation request",
+      required = true) @Valid @RequestBody final CreateTransactionRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID transactionId = createTransactionUseCase.create(mapper.toCommand(request, principal.userId()));
     return ResponseEntity.created(URI.create("/api/v1/transactions/" + transactionId)).build();
   }
 
   @PutMapping("/{id}")
-  @Operation(summary = "Update a transaction", description = "Updates an existing transaction for the authenticated user")
+  @Operation(summary = "Update a transaction",
+    description = "Updates an existing transaction for the authenticated user")
   @ApiResponse(responseCode = "204", description = "Transaction updated successfully")
   public ResponseEntity<Void> update(
     @Parameter(description = "Transaction ID", required = true) @PathVariable final UUID id,
-    @Parameter(description = "Transaction update request", required = true) @Valid @RequestBody final UpdateTransactionRequest request,
+    @Parameter(description = "Transaction update request",
+      required = true) @Valid @RequestBody final UpdateTransactionRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     updateTransactionUseCase.update(mapper.toCommand(request, id, principal.userId()));
     return ResponseEntity.noContent().build();
