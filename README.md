@@ -224,7 +224,7 @@ sequenceDiagram
 
 | Ruta                         | Límite                                         | Clave                                     |
 |------------------------------|------------------------------------------------|-------------------------------------------|
-| `POST /api/v1/auth/login`    | 5 solicitudes, recarga de 10 cada 15 minutos   | IP                                        |
+| `POST /api/v1/auth/login`    | 5 solicitudes, recarga de 5 cada 15 minutos    | IP                                        |
 | `POST /api/v1/auth/signup`   | 5 solicitudes, recarga de 5 cada hora          | IP                                        |
 | `POST /api/v1/auth/refresh`  | 10 solicitudes, recarga de 10 cada minuto      | IP                                        |
 | Resto de `/api/**`           | 120 solicitudes, recarga de 120 cada minuto    | `id` del usuario con sesión; IP sin ella  |
