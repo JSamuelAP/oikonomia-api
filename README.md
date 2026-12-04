@@ -1,12 +1,19 @@
 # Oikonomía API
 
-API REST para llevar el seguimiento de gastos personales. Construida como monolito modular, arquitectura hexagonal y
-autenticación con JWT.
+[![CI](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/ci.yml/badge.svg)](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/codeql.yml/badge.svg)](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/codeql.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
+
+Oikonomía es la app con la que llevo el control de mis ingresos, gastos y presupuestos mensuales. Este repositorio es
+su API REST: un monolito modular con Spring Boot, arquitectura hexagonal y autenticación con JWT. La construí para
+resolver un problema propio y como proyecto de portafolio: si llegaste aquí para conocer mi trabajo, en cada sección
+explico qué decidí y por qué.
+
+![Captura de pantalla de la página de transacciones](docs/images/frontend-overview.png)
 
 ## Contenido
 
 - [Sobre el proyecto](#sobre-el-proyecto)
-- [Funcionalidades](#funcionalidades)
 - [Stack](#stack)
 - [Arquitectura](#arquitectura)
 - [Estructura del código](#estructura-del-código)
@@ -17,7 +24,7 @@ autenticación con JWT.
 - [Calidad y CI/CD](#calidad-y-cicd)
 - [Desarrollo con agentes](#desarrollo-con-agentes)
 - [Primeros pasos](#primeros-pasos)
-- [Comandos](#comandos)
+- [Roadmap](#roadmap)
 - [Frontend](#frontend)
 - [Retos técnicos y lecciones aprendidas](#retos-técnicos-y-lecciones-aprendidas)
 - [Contacto](#contacto)
@@ -25,121 +32,95 @@ autenticación con JWT.
 
 ## Sobre el proyecto
 
-Saber cuánto ganas y cuánto gastas es importante. Mi forma de llevar el seguimiento de mis gastos e ingresos consistía
-en un Excel con una tabla y gráficos. En un principio era suficiente, pero comenzaron a surgir detalles que me
-incomodaban su uso:
+Saber cuánto ganas y cuánto gastas es importante. Yo llevaba el seguimiento de mis gastos e ingresos en un Excel con
+una tabla y gráficos. Al principio era suficiente, pero empezaron a surgir detalles que me incomodaban:
 
-- **No era responsivo:** Me resultaba más cómodo utilizarlo en mi computadora.
-- **Bugs:** Agregar nuevas categorías producía el típico error de desbordamiento. Constantemente tenía que hacer ajustes
+- **No era responsivo:** solo me resultaba cómodo usarlo en mi computadora.
+- **Bugs:** agregar categorías nuevas producía el típico error de desbordamiento. Constantemente tenía que hacer ajustes
   para soportar un rango mayor de celdas.
-- **La tabla crecía**: No podía filtrar las transacciones por mes porque rompía las gráficas y los cálculos.
-- **La más importante**: Venció la licencia que me proporcionaba mi universidad. No quería repetir la plantilla en otra
-  alternativa.
+- **La tabla crecía:** no podía filtrar las transacciones por mes porque rompía las gráficas y los cálculos.
+- **La más importante:** venció la licencia que me proporcionaba mi universidad, y no quería rehacer la plantilla en
+  otra alternativa.
 
-La mayoría de problemas sencillos se solucionan con una hoja de cálculo (si se sabe hacerlo bien), pero en esta ocasión,
-me di cuenta de que tenía un problema real. Era propio, pero serviría para tener un proyecto útil en mi portafolio y
+La mayoría de los problemas sencillos se resuelven con una hoja de cálculo (si sabes hacerlo bien), pero esta vez me di
+cuenta de que tenía un problema real. Era mío, pero también me servía para tener un proyecto útil en mi portafolio y
 poner en práctica mis habilidades como ingeniero de software.
 
-Actualmente, me estoy concentrando en tener listo un MVP en lugar de tratar de tener el proyecto perfecto. Mi idea es
-usar sus funcionalidades básicas, darme cuenta de que le falta, qué sería útil y proponer cambios absurdos (ventajas de
-ser mi propio usuario).
-
-También pienso agregar mejoras a la aplicación, como observabilidad, monitoreo y arreglar detalles de seguridad. Así que
-el proyecto seguirá recibiendo actualizaciones de todo tipo.
+Ahora me concentro en tener listo un MVP en lugar de buscar el proyecto perfecto. Mi idea es usar sus funcionalidades
+básicas, darme cuenta de qué le falta y qué sería útil, y proponer cambios absurdos (ventajas de ser mi propio usuario).
+Lo que tengo pensado está en el [Roadmap](#roadmap).
 
 ### Funcionalidades
 
 - Registro de usuarios, inicio y cierre de sesión.
 - Gestión de categorías de ingresos y gastos.
-- Gestión de transacciones por mes.
-- Gestión de presupuestos mensuales por categoría.
-
-Pendientes:
-
-- Gráficas
-- Autenticación con Google
+- Gestión de transacciones por mes y balance mensual.
+- Gestión de presupuestos mensuales por categoría y su balance.
 
 ## Stack
 
-### Runtime & Framework
-
-Mi lenguaje backend principal es Java. Uso Spring Modulith para aplicar la arquitectura de monolito modular.
-
-![Java 25](https://img.shields.io/badge/Java_25-ED8B00?logo=openjdk&logoColor=white)
-![Spring Boot 4](https://img.shields.io/badge/Spring_Boot_4-6DB33F?logo=springboot&logoColor=white)
-![Spring Modulith](https://img.shields.io/badge/Spring_Modulith-6DB33F?logo=spring&logoColor=white)
-![Maven](https://img.shields.io/badge/Maven-C71A36?logo=apachemaven&logoColor=white)
-
-### Base de Datos
-
-No conozco PostgreSQL, así que fue una buena oportunidad para aprenderlo.
-
-![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL_18-336791?logo=postgresql&logoColor=white)
-![Flyway](https://img.shields.io/badge/Flyway-CC0200?logo=flyway&logoColor=white)
-
-### Librerías
-
-![MapStruct](https://img.shields.io/badge/MapStruct-E91E63?logo=mapstruct&logoColor=white)
-![Lombok](https://img.shields.io/badge/Lombok-E91E63?logo=lombok&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-000000?logo=jsonwebtokens&logoColor=white)
-![OpenApi](https://img.shields.io/badge/OpenAPI_&_Swagger-6BA539?logo=openapiinitiative&logoColor=white)
-![Bucket4j](https://img.shields.io/badge/Bucket4j-2E7D32)
-![Caffeine](https://img.shields.io/badge/Caffeine-000000)
-
-### Testing
-
-Testcontainers facilita mucho las pruebas con la capa de persistencia. Incluí AssertJ porque me parece más natural leer
-su API en lugar de las aserciones de JUnit.
-
-![Testcontainers](https://img.shields.io/badge/Testcontainers-2496ED?logo=docker&logoColor=white)
-![JUnit 5](https://img.shields.io/badge/JUnit_5-25A162?logo=junit5&logoColor=white)
-![Mockito](https://img.shields.io/badge/Mockito-FF6F61?logo=mockito&logoColor=white)
-![AssertJ](https://img.shields.io/badge/AssertJ-E91E63)
-
-### Calidad de Código
-
-Estas herramientas me ayudan a mantener código formateado y a detectar posibles bugs.
-
-![Spotless](https://img.shields.io/badge/Spotless-2C2255?logo=eclipseide&logoColor=white)
-![Checkstyle](https://img.shields.io/badge/Checkstyle-000000)
-![PMD](https://img.shields.io/badge/PMD-000000)
-
-### DevOps
-
-Dejé un workflow preparado para el día que necesite desplegar un contenedor de Docker.
-
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+| Capa                  | Tecnología                                   | Por qué la elegí                                                                                                                  |
+|-----------------------|----------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| Lenguaje y framework  | Java 25, Spring Boot 4, Maven                | Java es mi lenguaje principal para el backend.                                                                                    |
+| Arquitectura          | Spring Modulith                              | Me permite aplicar el monolito modular y verificar en una prueba que ningún módulo cruce los límites de otro.                     |
+| Base de datos         | PostgreSQL 18, Flyway                        | No conocía PostgreSQL y fue una buena oportunidad para aprenderlo. Con Flyway versiono el esquema junto al código.                |
+| Mapeo                 | MapStruct, Lombok                            | Genero en compilación los mappers entre capas y el código repetitivo.                                                             |
+| Seguridad             | Spring Security, JJWT, Bucket4j, Caffeine    | Autenticación sin estado con JWT y rate limiting en memoria, sin depender de otro servicio.                                       |
+| Documentación de API  | springdoc-openapi (Swagger UI)               | Genera la especificación OpenAPI a partir de los controladores.                                                                   |
+| Pruebas               | JUnit 5, Mockito, AssertJ, Testcontainers    | Testcontainers me facilita mucho las pruebas contra una base de datos real. Elegí AssertJ porque su API se lee con más naturalidad. |
+| Calidad de código     | Spotless, Checkstyle, PMD                    | Me ayudan a mantener el código formateado y a detectar posibles bugs.                                                             |
+| DevOps                | GitHub Actions, Docker                       | CI en cada PR y una imagen lista para el día que despliegue.                                                                      |
 
 ## Arquitectura
 
-En pocas palabras, sigo la arquitectura cliente-servidor: una API REST y una aplicación web.
+A grandes rasgos, sigo la arquitectura cliente-servidor: esta API REST y una [aplicación web](#frontend).
 
-Era tentador utilizar microservicios para mostrar un proyecto complejo, pero también era demasiado para un proyecto
-personal. Analicé mi problema y concluí que lo mejor era crear un monolito modular:
+Era tentador usar microservicios para mostrar un proyecto complejo, pero era demasiado para un proyecto personal.
+Analicé mi problema y concluí que lo mejor era un monolito modular. Cada módulo es independiente; cuando uno necesita
+datos de otro, los pide a través de un puerto propio que se conecta con la interfaz pública del otro módulo:
 
-- Módulo de usuarios y autenticación
-- Módulo de categorías
-- Módulo de transacciones
-- Módulo de presupuestos
-- Módulo shared (abierto para los demás módulos)
+```mermaid
+flowchart LR
+    user["user<br/>usuarios y autenticación"]
+    category["category<br/>categorías"]
+    transaction["transaction<br/>transacciones"]
+    budget["budget<br/>presupuestos"]
+    shared["shared<br/>kernel compartido (módulo abierto)"]
 
-Así mantengo una estructura limpia y mantenible, donde cada módulo es independiente. Para que los módulos de
-transacciones y presupuestos accedan a la información de las categorías, utilizo puertos `Lookup`.
+    transaction -- CategoryLookupPort --> category
+    budget -- CategoryLookupPort --> category
+    budget -- TransactionTotalsLookupPort --> transaction
+    user & category & transaction & budget -.-> shared
+```
 
-En un nivel más bajo, sigo la arquitectura hexagonal porque me gusta mantener separada la infraestructura de la lógica
-de negocio. Además, me viene perfecto porque así el código está mejor preparado para los futuros cambios que tengo
-planeados.
+`transaction` y `budget` tienen cada uno su propio `CategoryLookupPort`, aunque sean idénticos: cada módulo es dueño de
+su contrato. `ModularityTest` verifica estos límites en cada build.
+
+Dentro de cada módulo sigo la arquitectura hexagonal, porque me gusta mantener la infraestructura separada de la lógica
+de negocio. Además, deja el código mejor preparado para los cambios que tengo planeados:
+
+```mermaid
+flowchart LR
+    rest["infrastructure/in/rest<br/>controladores y DTOs"]
+    portIn["domain/port/in<br/>casos de uso"]
+    service["application/service<br/>implementación"]
+    portOut["domain/port/out<br/>puertos de salida"]
+    persistence["infrastructure/out/persistence<br/>adaptadores JPA"]
+
+    rest --> portIn --> service --> portOut --> persistence
+```
 
 ## Estructura del código
 
 ```text
 .
 ├── .github/
+│   ├── ISSUE_TEMPLATE/                       Formularios de issues
 │   ├── workflows/
 │   │   ├── ci.yml                            Pipeline de CI
 │   │   └── codeql.yml                        Análisis de seguridad
-│   └── dependabot.yml                        Actualizaciones de dependencias
+│   ├── dependabot.yml                        Actualizaciones de dependencias
+│   └── pull_request_template.md              Plantilla de PR
 ├── .claude/                                  Configuración de Claude Code (permisos y reglas por ruta)
 ├── .githooks/                                Hooks pre-commit y pre-push
 ├── config/                                   Reglas de Checkstyle, PMD y Spotless
@@ -148,7 +129,7 @@ planeados.
 │   └── specs/                                Specs de features y plantilla
 ├── src/
 │   ├── main/
-│   │   ├── java/com/[paquete]/
+│   │   ├── java/dev/jsamuelap/oikonomiaapi/
 │   │   │   ├── user/                         Autenticación y usuarios
 │   │   │   │   ├── application/service/      Implementaciones de los casos de uso
 │   │   │   │   ├── domain/
@@ -159,7 +140,7 @@ planeados.
 │   │   │   │   │       └── out/              Puertos de salida
 │   │   │   │   └── infrastructure/
 │   │   │   │       ├── in/rest/              Controladores, DTOs y mappers
-│   │   │   │       └── out/persistence/jpa/   Adaptadores, repositorios, entidades JPA y mappers
+│   │   │   │       └── out/persistence/jpa/  Adaptadores, repositorios, entidades JPA y mappers
 │   │   │   ├── category/
 │   │   │   ├── transaction/
 │   │   │   ├── budget/
@@ -169,6 +150,7 @@ planeados.
 │   │       └── db/migration/                 Migraciones de Flyway
 │   └── test/java/                            Pruebas (espejo de main)
 ├── AGENTS.md                                 Instrucciones para agentes de código
+├── SECURITY.md                               Política de seguridad
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .env.example
@@ -177,8 +159,8 @@ planeados.
 
 ## Modelo de datos
 
-En el código, las entidades JPA no reflejan las relaciones porque están en módulos separados. La base de datos sí
-contiene relaciones:
+En el código, las entidades JPA no reflejan las relaciones porque viven en módulos separados: guardan el UUID del otro
+módulo. En la base de datos sí declaro las relaciones:
 
 ![Diagrama de base de datos](docs/images/database-diagram.svg)
 
@@ -186,174 +168,186 @@ Características:
 
 - Campos de auditoría
 - Soft delete
-- Índices `UNIQUE` parciales para permitir reutilizar nombres tras una eliminación lógica
+- Índices `UNIQUE` parciales para poder reutilizar nombres tras una eliminación lógica
 - `TYPE ENUM` nativo para el tipo de flujo
 - `CHECK` para asegurar reglas de negocio
 - Migraciones versionadas con Flyway
 
 ## Seguridad
 
-Utilizo jsonwebtokens para la autenticación sin estado:
+Uso JSON Web Tokens para autenticar sin estado:
 
-- **access token:** se recibe como `Bearer token` para autenticar la petición. Es de corta duración.
-- **refresh token:** se maneja como Cookie para emitir un nuevo access token. Tiene mayor duración.
+- **Access token:** dura 15 minutos. El cliente lo envía en la cabecera `Authorization: Bearer` y el frontend lo guarda
+  solo en memoria.
+- **Refresh token:** dura 30 días y sirve para emitir un access token nuevo. Viaja en la cookie `refresh_token`
+  (`HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth` y `Secure` fuera del perfil `dev`) y en la base de datos guardo
+  solo su hash.
 
-Así manejé algunos problemas de seguridad:
+Este es el ciclo de vida de una sesión, incluido lo que hago si alguien reutiliza un refresh token robado:
 
-- **Robo de tokens por XSS:** El refresh token se manda como una cookie `HttpOnly`. El refresh token se guarda en la
-  memoria del frontend, no en local storage.
-- **CSRF:** Se deshabilita la protección CSRF de Spring porque la API es stateless y autentica con el header
-  `Authorization: Bearer`, que el navegador no adjunta automáticamente. La cookie del refresh token usa
-  `SameSite=Strict` y `Path` acotado a `/api/v1/auth`, así que no se envía en peticiones cross-site. Se debe reactivar
-  si se añade autenticación por cookie/sesión en otros endpoints.
-- **Refresh token robado:** Se rota el refresh token cuando se usa. Si se detecta que se usa un refresh token ya rotado,
-  revoca todas las sesiones.
-- **Tipos de tokens**: Se valida el claim `type` en el filtro JWT.
-- **Base de datos filtrada:** Las contraseñas se almacenan con BCrypt y los refresh tokens como hash SHA-256.
-- **Enumeración de usuarios:** Un login incorrecto no distingue si fue por el email o contraseña.
-- **Ataque de temporización en el login:** Si el email no existe, la contraseña se compara contra un hash BCrypt
-  ficticio generado al arrancar la aplicación. Así ambos casos ejecutan BCrypt y tardan lo mismo, y el tiempo de
-  respuesta no revela si el email está registrado.
-- **Rate limiting:** Uso Bucket4j con Caffeine como caché para limitar las solicitudes:
-    - **Políticas por defecto:** login 5 solicitudes con recarga de 10 tokens cada 15 min; signup 5 con 5 cada hora;
-      refresh 10 con 10 cada minuto; el resto de la API 120 con 120 cada minuto.
-    - **Clave por ruta:** login, signup y refresh se limitan por IP; la API por el `id` del usuario cuando hay sesión y
-      por IP cuando no la hay. El filtro se ejecuta después del filtro JWT para conocer al usuario autenticado.
-    - **Respuestas:** cada respuesta limitada incluye `RateLimit-Limit` y `RateLimit-Remaining`; al superar el límite se
-      devuelve `429` con `Retry-After`.
-    - **CORS:** los preflight `OPTIONS` no consumen tokens.
-    - **Alcance:** solo se limitan las rutas bajo `/api/**`; Swagger, actuator y el resto quedan fuera.
-- **Datos del usuario:** Todas las consultas filtran por el `id` del usuario.
-- **Análisis estático:** El código se analiza con CodeQL en cada integración (ver [Calidad y CI/CD](#calidad-y-cicd)).
-- **Cadena de suministro:** Las acciones de Docker del CI se fijan por commit SHA en lugar de tags, que pueden moverse o
-  comprometerse.
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    actor X as Atacante
+    participant A as API
+    participant DB as PostgreSQL
+
+    U->>A: POST /auth/login (email y contraseña)
+    A->>DB: Guarda el hash del refresh R1
+    A-->>U: Access token + cookie R1
+    Note over U,A: El access token expira
+    U->>A: POST /auth/refresh (cookie R1)
+    A->>DB: Marca R1 como reemplazado por R2 y guarda R2
+    A-->>U: Access token nuevo + cookie R2
+    X->>A: POST /auth/refresh (R1, ya rotado)
+    A->>DB: Revoca todos los refresh tokens del usuario
+    A-->>X: 401
+    U->>A: POST /auth/refresh (cookie R2)
+    A-->>U: 401: el usuario vuelve a iniciar sesión
+```
+
+| Amenaza                             | Mitigación                                                                                                                                                                                                              |
+|-------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Robo de tokens por XSS              | El refresh token va en una cookie `HttpOnly` que JavaScript no puede leer, y el access token vive en la memoria del frontend, nunca en `localStorage`.                                                                 |
+| CSRF                                | Deshabilité la protección CSRF de Spring porque la API es stateless y autentica con `Authorization: Bearer`, que el navegador no adjunta solo. La cookie del refresh usa `SameSite=Strict` y su `Path` está acotado a `/api/v1/auth`. Si algún día autentico otros endpoints con cookies, la reactivo. |
+| Refresh token robado                | Roto el refresh token en cada uso. Si alguien usa uno ya rotado, revoco todas las sesiones del usuario.                                                                                                                |
+| Usar un token de otro tipo          | El filtro JWT valida el claim `type`: un refresh token no sirve como access token.                                                                                                                                      |
+| Base de datos filtrada              | Guardo las contraseñas con BCrypt y los refresh tokens como hash SHA-256.                                                                                                                                               |
+| Enumeración de usuarios             | Un login incorrecto no distingue si falló el email o la contraseña.                                                                                                                                                     |
+| Ataque de temporización en el login | Si el email no existe, comparo la contraseña contra un hash BCrypt ficticio que genero al arrancar. Así ambos casos ejecutan BCrypt, tardan lo mismo y el tiempo de respuesta no revela si el email está registrado.   |
+| Acceso a datos de otro usuario      | Todas las consultas filtran por el `id` del usuario autenticado.                                                                                                                                                        |
+| Fuerza bruta y abuso de la API      | Limito las solicitudes con Bucket4j y Caffeine ([tabla abajo](#rate-limiting)).                                                                                                                                         |
+| Vulnerabilidades en el código       | CodeQL analiza el código Java y los workflows (ver [Calidad y CI/CD](#calidad-y-cicd)).                                                                                                                                 |
+| Cadena de suministro                | Fijo por commit SHA las acciones de terceros (hoy las de `docker/*`), porque un tag puede moverse o comprometerse. Las de GitHub (`actions/*`, `github/*`) van por tag mayor. Dependabot las mantiene al día.          |
+
+### Rate limiting
+
+| Ruta                         | Límite                                         | Clave                                     |
+|------------------------------|------------------------------------------------|-------------------------------------------|
+| `POST /api/v1/auth/login`    | 5 solicitudes, recarga de 10 cada 15 minutos   | IP                                        |
+| `POST /api/v1/auth/signup`   | 5 solicitudes, recarga de 5 cada hora          | IP                                        |
+| `POST /api/v1/auth/refresh`  | 10 solicitudes, recarga de 10 cada minuto      | IP                                        |
+| Resto de `/api/**`           | 120 solicitudes, recarga de 120 cada minuto    | `id` del usuario con sesión; IP sin ella  |
+
+- El filtro corre después del filtro JWT, para conocer al usuario autenticado.
+- Cada respuesta limitada incluye `RateLimit-Limit` y `RateLimit-Remaining`. Al superar el límite respondo `429` con
+  `Retry-After` y un `ProblemDetail`.
+- Los preflight `OPTIONS` de CORS no consumen tokens.
+- Solo limito las rutas bajo `/api/**`: Swagger y actuator quedan fuera.
 
 Para reportar una vulnerabilidad, consulta la [política de seguridad](SECURITY.md). El repositorio acepta reportes
 privados de vulnerabilidades.
 
-Pendientes:
-
-- El access token revocado sigue siendo vigente hasta que expira
-- Logout cierra todas las sesiones, no solo una
-- Los buckets de rate limit viven en memoria, así que son por instancia y se reinician con la aplicación.
-
 ## API
 
-Documentación interactiva con [Swagger](http://localhost:8081/swagger-ui/index.html#/) (deshabilitada en producción).
+Documento la API con OpenAPI. Swagger UI solo está disponible en local, con el perfil `dev`:
+[http://localhost:8081/swagger-ui/index.html](http://localhost:8081/swagger-ui/index.html). En producción lo dejo
+deshabilitado.
 
 ![Captura de pantalla de la API en Swagger UI](docs/images/swagger-ui-overview.png)
 
-Convenciones:
+| Método   | Ruta                                          | Descripción                                                   |
+|----------|-----------------------------------------------|---------------------------------------------------------------|
+| `POST`   | `/api/v1/auth/signup`                         | Registrar un usuario                                          |
+| `POST`   | `/api/v1/auth/login`                          | Iniciar sesión: devuelve el access token y la cookie refresh  |
+| `POST`   | `/api/v1/auth/refresh`                        | Emitir un access token nuevo y rotar la cookie refresh        |
+| `POST`   | `/api/v1/auth/logout`                         | Cerrar sesión: revoca los refresh tokens del usuario          |
+| `GET`    | `/api/v1/users/me`                            | Perfil del usuario autenticado                                |
+| `GET`    | `/api/v1/categories`                          | Listar categorías                                             |
+| `GET`    | `/api/v1/categories/{id}`                     | Detalle de una categoría                                      |
+| `POST`   | `/api/v1/categories`                          | Crear una categoría                                           |
+| `DELETE` | `/api/v1/categories/{id}`                     | Eliminar una categoría                                        |
+| `GET`    | `/api/v1/transactions?month=yyyy-MM`          | Listar las transacciones de un mes                            |
+| `GET`    | `/api/v1/transactions/{id}`                   | Detalle de una transacción                                    |
+| `POST`   | `/api/v1/transactions`                        | Crear una transacción                                         |
+| `PUT`    | `/api/v1/transactions/{id}`                   | Actualizar una transacción                                    |
+| `DELETE` | `/api/v1/transactions/{id}`                   | Eliminar una transacción                                      |
+| `GET`    | `/api/v1/transactions/balance?month=yyyy-MM`  | Ingresos, gastos y balance del mes                            |
+| `GET`    | `/api/v1/monthly-budgets?month=yyyy-MM`       | Listar los presupuestos de un mes                             |
+| `GET`    | `/api/v1/monthly-budgets/{id}`                | Detalle de un presupuesto                                     |
+| `POST`   | `/api/v1/monthly-budgets`                     | Crear un presupuesto                                          |
+| `PUT`    | `/api/v1/monthly-budgets/{id}`                | Actualizar un presupuesto                                     |
+| `DELETE` | `/api/v1/monthly-budgets/{id}`                | Eliminar un presupuesto                                       |
+| `GET`    | `/api/v1/monthly-budgets/balance?month=yyyy-MM` | Ingresos y gastos presupuestados contra reales del mes      |
 
-- Rutas versionadas y anidadas
-- Los recursos con sustantivos, no verbos
-- `ProblemDetail` para dar formatos a los errores (RFC 9457)
-- `POST` no devuelve el recurso, devuelve una cabecera con la ruta del endpoint para obtenerlo
-- `PUT` y `DELETE` devuelven `204`
-- Las respuestas limitadas incluyen `RateLimit-Limit` y `RateLimit-Remaining`; al exceder el límite se devuelve `429`
-  con `Retry-After` y un `ProblemDetail`
+Todas las rutas excepto `signup`, `login` y `refresh` requieren un access token.
+
+Convenciones que sigo:
+
+- Rutas versionadas y anidadas.
+- Recursos con sustantivos, no verbos.
+- Errores con `ProblemDetail` (RFC 9457).
+- `POST` no devuelve el recurso: responde `201` con la cabecera `Location` que apunta a él.
+- `PUT` y `DELETE` responden `204`.
 
 ## Pruebas
 
-Más de 400 test:
+Más de 300 pruebas:
 
-- Pruebas unitarias para validar las invariantes de los modelos de dominio. Utilicé JUnit y AssertJ.
-- Pruebas unitarias de servicios. Utilicé Mockito para simular el comportamiento de otros componentes. Incluyen que el
-  login ejecute BCrypt aunque el email no exista, para evitar ataques de temporización.
-- Pruebas de persistencia en los adaptadores para validar consultas, restricciones y modificaciones en una base de datos
-  real. Estas pruebas se ejecutan en Testcontainers.
-- Pruebas de extremo a extremo en el flujo completo de autenticación. RestTestClient y Testcontainers me permiten
-  levantar un servidor donde probar.
-- Pruebas del rate limit: unitarias del filtro y de las propiedades, y una de extremo a extremo que valida cabeceras,
-  CORS, preflight y límites por usuario.
-- Prueba de arquitectura para validar los límites entre módulos con Spring Modulith.
+| Tipo                   | Herramientas                        | Qué valida                                                                                                                       |
+|------------------------|-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| Unitarias de dominio   | JUnit 5, AssertJ                    | Invariantes de los modelos de dominio y reglas compartidas (dinero, periodos, JWT, rate limit).                                 |
+| Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
+| Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
+| Extremo a extremo      | RestTestClient, Testcontainers      | El flujo completo de autenticación (`AuthenticationFlowTest`) y el rate limit: cabeceras, CORS, preflight y límites por usuario (`RateLimitFlowTest`). |
+| Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
-Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, manejar todos los casos posibles y a
-mockear objetos. También me ayudó a descubrir bugs y problemas de seguridad. Ahora, cada vez que toco algo, simplemente
-ejecuto los test y me aseguro de que todo sigue funcionando.
+Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
+a mockear objetos. También me ayudó a descubrir bugs y problemas de seguridad. Ahora, cada vez que toco algo, ejecuto
+las pruebas y me aseguro de que todo sigue funcionando.
 
 ## Calidad y CI/CD
 
-Me gusta que las decisiones de formateo y codificación las tomen las herramientas. Así la integré en mi flujo de
-desarrollo:
+Me gusta que las decisiones de formato y estilo las tomen las herramientas. Así las integré en mi flujo:
 
-- **Hooks locales:** `pre-commit` válida el formato con Spotless. `pre-push` válida codificación y tests.
-- **CI:** GitHub Actions ejecuta verify con Testcontainers. Construye la imagen en cada PR a `main` y al integrar.
-- **Seguridad:** GitHub Actions ejecuta el análisis estático de CodeQL sobre el código Java y los workflows. Corre en
-  cada push/PR a `main`, semanalmente y bajo demanda.
-- **Dependabot:** mantiene actualizadas las dependencias de Maven, las acciones de GitHub Actions y las imágenes de
-  Docker (`Dockerfile` y `docker-compose.yml`) abriendo pull requests automáticos.
-- **Docker:** Multietapa, aprovecho las capas separadas de Spring Boot para optimizar la imagen. Las acciones de
-  Docker del CI se fijan por commit SHA (no por tag) para evitar que una versión comprometida inyecte código.
-- **CD:** próximamente
-
-La rama `main` no puede recibir commits directamente; deben integrarse mediante pull requests. Incluyo plantillas para
-abrir issued y pull requests.
+- **Hooks locales:** `pre-commit` valida el formato con Spotless y `pre-push` ejecuta `./mvnw verify`.
+- **CI:** en cada PR a `main` y en cada push a `main`, GitHub Actions ejecuta `verify` (Spotless, Checkstyle, pruebas
+  con Testcontainers y PMD) y después construye la imagen de Docker. Si una prueba falla, publica los reportes.
+- **CodeQL:** analiza el código Java y los workflows en cada push y PR a `main`, cada semana y bajo demanda.
+- **Dependabot:** cada semana abre PRs para actualizar las dependencias de Maven, las acciones de GitHub Actions y las
+  imágenes de Docker (`Dockerfile` y `docker-compose.yml`).
+- **Docker:** imagen multietapa que aprovecha las capas de Spring Boot y corre con un usuario sin privilegios.
+- **Rama `main` protegida:** solo recibe cambios por PR, con el check `verify` en verde, integración con squash e
+  historial lineal.
+- **Plantillas:** formularios para abrir issues y una plantilla para los PR.
 
 ## Desarrollo con agentes
 
-Uso agentes de código (principalmente Claude Code) para desarrollar. Las instrucciones viven en el repositorio para que
-cualquier agente trabaje con las mismas reglas.
+Desarrollo con ayuda de agentes de código, principalmente Claude Code. Me ahorran trabajo mecánico y me dan una segunda
+opinión, pero quiero que trabajen con las mismas reglas que yo, así que las instrucciones viven versionadas en el
+repositorio: [`AGENTS.md`](AGENTS.md) para cualquier agente y `.claude/` para lo propio de Claude Code.
 
-### Obligatorio (versionado)
+```mermaid
+flowchart LR
+    issue[Issue] --> spec[Spec] --> plan[Plan] --> impl["Implementación<br/>+ verify"] --> review["Revisión con<br/>contexto fresco"] --> pr[PR]
+```
 
-- **`AGENTS.md`:** fuente de instrucciones para cualquier agente: comandos, variables de entorno, flujo de git,
-  decisiones deliberadas y trampas conocidas.
-- **`.claude/`:** lo propio de Claude Code. `settings.json` define los permisos y `rules/` contiene reglas que se
-  cargan según la ruta del código que se toca.
-- **No crear `CLAUDE.md` ni `CLAUDE.local.md`:** si existen, Claude Code deja de leer `AGENTS.md`.
+Todo cambio parte de un issue. Si es una feature, primero la describo en una spec dentro de `docs/specs/`; luego el
+agente propone un plan antes de escribir código. La implementación no está lista hasta que `./mvnw verify` pasa, y una
+sesión nueva, que no escribió el cambio, lo revisa contra la spec antes del PR. Los detalles (comandos, flujo de git,
+decisiones deliberadas y trampas conocidas) están en [`AGENTS.md`](AGENTS.md).
 
-### Flujo de trabajo
-
-1. **Issue:** se crea en el proyecto con sus etiquetas (`gh issue create --project Oikonomia --label <etiqueta>`) y
-   debe quedar en la columna `Backlog`.
-2. **Spec:** la feature se describe en `docs/specs/` a partir de la [plantilla](docs/specs/_plantilla.md). Sin spec,
-   no hay implementación.
-3. **Plan:** el agente propone cómo implementarla antes de escribir código (plan mode si toca más de un módulo).
-4. **Implementación con verificación:** `./mvnw verify` debe pasar.
-5. **Revisión con contexto fresco:** una sesión nueva, que no implementó el cambio, revisa el diff contra la spec.
-6. **PR, CI y squash:** PR hacia `main` con la plantilla y las etiquetas del issue (`gh pr create --label <etiqueta>`),
-   CI en verde e integración con squash; el título va en Conventional Commits.
-
-### Opcional (de usuario, no versionado)
-
-Herramientas que uso en mi configuración de usuario. El repositorio no depende de ellas:
-
-- **ponytail:** plugin que empuja al agente a hacer el cambio más pequeño que resuelve el problema.
-- **Context7:** servidor MCP con documentación actualizada de librerías.
-- **Plugin LSP de Java:** navegación y diagnósticos del código Java para el agente.
+En mi configuración de usuario también uso ponytail, un plugin que empuja al agente a hacer el
+cambio más pequeño que resuelve el problema; Context7, para que consulte documentación actualizada de las librerías; y
+el plugin LSP de Java. El repositorio no depende de ellos.
 
 ## Primeros pasos
 
-### Requisitos
-
-- JDK 25
-- Docker para pruebas
-
-### Arranque
-
-Después de clonar el repositorio:
+Necesitas JDK 25 y Docker (para la base de datos y las pruebas).
 
 ```bash
-# Crear archivo de variables de entorno
-cp .env.example .env # Unix
-copy .env.example .env # PowerShell
-# Editar .env con JWT_SECRET y credenciales de la base de datos
+# 1. Crea el archivo de variables de entorno y edita JWT_SECRET y las credenciales de la base de datos
+cp .env.example .env
 
-# Levantar base de datos
+# 2. Levanta PostgreSQL (queda en localhost:5433)
 docker compose up -d
 
-# Levantar API
-./mvnw spring-boot:run # Unix
-./mvnw.cmd spring-boot:run # Windows
-# Si se levanta desde el IDE, hay que indicarle que use el archivo .env y el perfil dev
+# 3. Levanta la API (queda en http://localhost:8081)
+./mvnw spring-boot:run
 ```
 
-La API queda en [http://localhost:8081](http://localhost:8081). Para levantar la API en un contenedor:
-
-```bash
-docker compose --profile app up -d --build
-```
+En Windows usa `copy` en lugar de `cp` y `./mvnw.cmd` en lugar de `./mvnw`. Si levantas la API desde el IDE, indícale
+que use el archivo `.env` y el perfil `dev`.
 
 ### Variables de entorno
 
@@ -366,74 +360,37 @@ docker compose --profile app up -d --build
 | `SERVER_PORT`            | No          | `8081`      | Puerto de la API                             |
 | `SPRING_PROFILES_ACTIVE` | No          | —           | `dev` para desarrollo local                  |
 
-## Comandos
+### Comandos
 
-En Linux, macOS y Git Bash se usa `./mvnw`. En Windows `./mvnw.cmd`.
+| Comando                                                  | Para qué                                                                  |
+|----------------------------------------------------------|---------------------------------------------------------------------------|
+| `./mvnw verify`                                          | Verificación completa: Spotless, Checkstyle, pruebas y PMD (igual que CI) |
+| `./mvnw test -Dtest=NombreClaseTest`                     | Ejecutar una sola clase de pruebas                                        |
+| `./mvnw spotless:apply`                                  | Aplicar el formato                                                        |
+| `./mvnw -B package -DskipTests`                          | Compilar y empaquetar sin pruebas                                         |
+| `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`  | Levantar la API con el perfil `dev` (en PowerShell, entre comillas el `-D...`) |
+| `docker build -t oikonomia-api .`                        | Construir la imagen                                                       |
+| `docker compose --profile app up -d --build`             | Levantar PostgreSQL y la API en contenedores (API en el puerto 8081)      |
+| `docker compose logs -f api`                             | Ver los logs de la API                                                    |
+| `docker compose --profile app down -v`                   | Detener todo y borrar los datos                                           |
 
-Compilar y empaquetar sin pruebas:
+## Roadmap
 
-```bash
-./mvnw -B package -DskipTests
-```
-
-Ejecutar pruebas y validaciones de spotless, Checkstyle y PMD:
-
-```bash
-./mvnw verify
-```
-
-Aplicar el formato:
-
-```bash
-./mvnw spotless:apply
-```
-
-Ejecutar API:
-
-```bash
-./mvnw spring-boot:run
-./mvnw spging-boot:run -Dspring-boot.run.profiles=dev # Con perfil dev
-./mvnw.cmd spging-boot:run "-Dspring-boot.run.profiles=dev" # Windows
-```
-
-Construir imagen:
-
-```bash
-docker build -t oikonomia-api .
-```
-
-Levantar solo la base de datos:
-
-```bash
-docker compose up -d
-```
-
-Levantar base de datos y API
-
-```bash
-docker compose --profile app up -d --build
-```
-
-Ver los logs de la API:
-
-```bash
-docker compose logs -f api
-```
-
-Detener y borrar los datos:
-
-```bash
-docker compose --profile app down -v
-```
+- **Funcionalidad:** gráficas y autenticación con Google.
+- **Seguridad:** revocar el access token (hoy sigue vigente hasta que expira), cerrar una sola sesión en el logout (hoy
+  cierra todas), un rate limit distribuido (hoy los buckets viven en memoria: son por instancia y se reinician con la
+  aplicación) y obtener la IP real del cliente detrás de un proxy (hoy uso la IP de la conexión, así que detrás de un
+  proxy todos los clientes compartirían el mismo límite).
+- **Operación:** despliegue continuo (CD), observabilidad y monitoreo.
+- **Proceso:** versionado, GitHub Releases y CHANGELOG (ya hay tags de `v0.1.0` a `v1.1.0`, pero ninguna release);
+  cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
+- **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación y rate limit; faltan las de categorías,
+  transacciones y presupuestos.
 
 ## Frontend
 
-![Captura de pantalla de la página de transacciones](docs/images/frontend-overview.png)
-
-[Repositorio](https://github.com/JSamuelAP/oikonomia-ui) del cliente web. Construido con Angular 22, PrimeNG,
-TailwindCSS y Signal Forms.
-
-Esta API es compatible desde la versión __v1.0.0__ de la app.
+[Repositorio](https://github.com/JSamuelAP/oikonomia-ui) del cliente web, construido con Angular 22, PrimeNG,
+TailwindCSS y Signal Forms. Esta API funciona con la app a partir de su versión __v1.0.0__.
 
 ## Retos técnicos y lecciones aprendidas
 
@@ -453,11 +410,11 @@ Esta API es compatible desde la versión __v1.0.0__ de la app.
 
 [![github badge](https://img.shields.io/badge/github-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/JSamuelAP)
 
-[![email badge](https://img.shields.io/badge/email-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:sp4619168@gmail.com)
+[![email badge](https://img.shields.io/badge/email-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:aldana.samuel.aprogram@gmail.com)
 
 ## Licencia
 
-El código fuente de este proyecto está licenciado bajo la licencia [MIT](https://choosealicense.com/licenses/mit/).
+El código fuente de este proyecto tiene la licencia [MIT](LICENSE).
 
-Todos los recursos visuales (logotipos, imágenes, capturas de pantalla, marca personal) NO están cubiertos por esta
-licencia y no pueden reutilizarse sin permiso explícito.
+Los recursos visuales (logotipos, imágenes, capturas de pantalla, marca personal) NO están cubiertos por esta licencia:
+no los reutilices sin mi permiso explícito.
