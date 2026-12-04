@@ -30,7 +30,7 @@ app:
     enabled: true
     login:
       capacity: 5
-      refill-tokens: 10
+      refill-tokens: 5
       refill-period: 15m
     signup:
       capacity: 5
