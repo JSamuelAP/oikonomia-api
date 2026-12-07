@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
 @OpenAPIDefinition(
   info = @Info(
     title = "Oikonomía API",
-    version = "1.1.0",
+    version = "1.1.0", // x-release-please-version
     description = "REST API for Oikonomía personal finance management application.",
     contact = @Contact(name = "JSamuel", email = "aldana.samuel.aprogram@gmail.com",
       url = "https://jsamuelap.github.io"),

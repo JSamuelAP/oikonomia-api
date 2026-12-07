@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/ci.yml/badge.svg)](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/codeql.yml/badge.svg)](https://github.com/JSamuelAP/oikonomia-api/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/JSamuelAP/oikonomia-api)](https://github.com/JSamuelAP/oikonomia-api/releases/latest)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
 Oikonomía es la app con la que llevo el control de mis ingresos, gastos y presupuestos mensuales. Este repositorio es
@@ -218,7 +219,7 @@ sequenceDiagram
 | Acceso a datos de otro usuario      | Todas las consultas filtran por el `id` del usuario autenticado.                                                                                                                                                        |
 | Fuerza bruta y abuso de la API      | Limito las solicitudes con Bucket4j y Caffeine ([tabla abajo](#rate-limiting)).                                                                                                                                         |
 | Vulnerabilidades en el código       | CodeQL analiza el código Java y los workflows (ver [Calidad y CI/CD](#calidad-y-cicd)).                                                                                                                                 |
-| Cadena de suministro                | Fijo por commit SHA las acciones de terceros (hoy las de `docker/*`), porque un tag puede moverse o comprometerse. Las de GitHub (`actions/*`, `github/*`) van por tag mayor. Dependabot las mantiene al día.          |
+| Cadena de suministro                | Fijo por commit SHA las acciones de terceros (`docker/*` y release-please), porque un tag puede moverse o comprometerse. Las de GitHub (`actions/*`, `github/*`) van por tag mayor. Dependabot las mantiene al día.    |
 
 ### Rate limiting
 
@@ -306,6 +307,10 @@ Me gusta que las decisiones de formato y estilo las tomen las herramientas. Así
 - **CodeQL:** analiza el código Java y los workflows en cada push y PR a `main`, cada semana y bajo demanda.
 - **Dependabot:** cada semana abre PRs para actualizar las dependencias de Maven, las acciones de GitHub Actions y las
   imágenes de Docker (`Dockerfile` y `docker-compose.yml`).
+- **Releases:** release-please lee los títulos de los PR (Conventional Commits) y mantiene abierto un Release PR que
+  acumula el CHANGELOG y la nueva versión (`fix` sube el patch, `feat` el minor y `!` el major). Al mergearlo crea el
+  tag y la GitHub Release, y publica la imagen en GHCR (`ghcr.io/jsamuelap/oikonomia-api`, con tags `X.Y.Z`, `X.Y` y
+  `latest`).
 - **Docker:** imagen multietapa que aprovecha las capas de Spring Boot y corre con un usuario sin privilegios.
 - **Rama `main` protegida:** solo recibe cambios por PR, con el check `verify` en verde, integración con squash e
   historial lineal.
@@ -370,6 +375,7 @@ que use el archivo `.env` y el perfil `dev`.
 | `./mvnw -B package -DskipTests`                          | Compilar y empaquetar sin pruebas                                         |
 | `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`  | Levantar la API con el perfil `dev` (en PowerShell, entre comillas el `-D...`) |
 | `docker build -t oikonomia-api .`                        | Construir la imagen                                                       |
+| `docker pull ghcr.io/jsamuelap/oikonomia-api:latest`     | Descargar la imagen de la última release                                  |
 | `docker compose --profile app up -d --build`             | Levantar PostgreSQL y la API en contenedores (API en el puerto 8081)      |
 | `docker compose logs -f api`                             | Ver los logs de la API                                                    |
 | `docker compose --profile app down -v`                   | Detener todo y borrar los datos                                           |
@@ -382,8 +388,7 @@ que use el archivo `.env` y el perfil `dev`.
   aplicación) y obtener la IP real del cliente detrás de un proxy (hoy uso la IP de la conexión, así que detrás de un
   proxy todos los clientes compartirían el mismo límite).
 - **Operación:** despliegue continuo (CD), observabilidad y monitoreo.
-- **Proceso:** versionado, GitHub Releases y CHANGELOG (ya hay tags de `v0.1.0` a `v1.1.0`, pero ninguna release);
-  cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
+- **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
 - **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación y rate limit; faltan las de categorías,
   transacciones y presupuestos.
 
