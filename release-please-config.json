@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "ee0ef63d8e0c6eb23d880521db761faca7082aa5",
+  "packages": {
+    ".": {
+      "release-type": "maven",
+      "skip-snapshot": true,
+      "include-component-in-tag": false,
+      "extra-files": ["src/main/java/dev/jsamuelap/oikonomiaapi/shared/web/openapi/OpenApiConfig.java"]
+    }
+  }
+}
