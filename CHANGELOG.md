@@ -1,0 +1,17 @@
+# Changelog
+
+## [1.1.1](https://github.com/JSamuelAP/oikonomia-api/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* corregir el puerto de la API y de la BD en la configuración local ([#61](https://github.com/JSamuelAP/oikonomia-api/issues/61)) ([863708b](https://github.com/JSamuelAP/oikonomia-api/commit/863708bf92bec765efacee5520e5e2cddaea3b37))
+* igualar la recarga del rate limit de login a su capacidad ([#66](https://github.com/JSamuelAP/oikonomia-api/issues/66)) ([a86a0e4](https://github.com/JSamuelAP/oikonomia-api/commit/a86a0e4a85f77abd87cde5e548ef214437b7fddb))
+
+
+### Documentation
+
+* documentar el flujo de desarrollo con agentes ([#48](https://github.com/JSamuelAP/oikonomia-api/issues/48)) ([9631374](https://github.com/JSamuelAP/oikonomia-api/commit/96313744f5eb61656a6596f53af29704cd102d82))
+* migrar las plantillas de issues a formularios y mejorar la de PR ([#58](https://github.com/JSamuelAP/oikonomia-api/issues/58)) ([fa2f532](https://github.com/JSamuelAP/oikonomia-api/commit/fa2f532ee7d67b5ac08c61ddfd6fbc72a676d1cd))
+* reescribir AGENTS.md para agentes ([#45](https://github.com/JSamuelAP/oikonomia-api/issues/45)) ([47ee767](https://github.com/JSamuelAP/oikonomia-api/commit/47ee767a22e97adba5dc26e917264168ce3cfc30))
+* reescribir el README para el portafolio ([#64](https://github.com/JSamuelAP/oikonomia-api/issues/64)) ([ba39dfd](https://github.com/JSamuelAP/oikonomia-api/commit/ba39dfd8d5b86694dbe0efa09dd8df77b46e8ae0))
