@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +20,7 @@ import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CreateCategoryUseCase;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.DeleteCategoryUseCase;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.GetCategoryUseCase;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.ListCategoriesUseCase;
+import dev.jsamuelap.oikonomiaapi.category.domain.port.in.UpdateCategoryUseCase;
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.AuthenticatedPrincipal;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,6 +39,7 @@ public class CategoryController {
   private final ListCategoriesUseCase listCategoriesUseCase;
   private final CreateCategoryUseCase createCategoryUseCase;
   private final GetCategoryUseCase getCategoryUseCase;
+  private final UpdateCategoryUseCase updateCategoryUseCase;
   private final DeleteCategoryUseCase deleteCategoryUseCase;
   private final CategoryRestMapper mapper;
 
@@ -70,6 +73,19 @@ public class CategoryController {
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID categoryId = createCategoryUseCase.createCategory(mapper.toCommand(request, principal.userId()));
     return ResponseEntity.created(URI.create("/api/v1/categories/" + categoryId)).build();
+  }
+
+  @PutMapping("/{id}")
+  @Operation(summary = "Rename a category", description = "Renames an active category of the authenticated user")
+  @ApiResponse(responseCode = "204", description = "Category updated successfully")
+  @ApiResponse(responseCode = "404", description = "Category not found")
+  @ApiResponse(responseCode = "409", description = "Category with this name and flow type already exists for the user")
+  public ResponseEntity<Void> update(@Parameter(description = "Category ID", required = true) @PathVariable UUID id,
+    @Parameter(description = "Category update request",
+      required = true) @Valid @RequestBody UpdateCategoryRequest request,
+    @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
+    updateCategoryUseCase.update(mapper.toCommand(request, id, principal.userId()));
+    return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/{id}")

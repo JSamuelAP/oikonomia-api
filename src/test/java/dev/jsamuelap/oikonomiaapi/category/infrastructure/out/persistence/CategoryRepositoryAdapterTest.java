@@ -57,6 +57,18 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("Should persist rename of existing category")
+    void shouldPersistRenameOfExistingCategory() {
+      UUID userId = insertUser();
+      Category category = newCategory(userId, "Groceries", FlowType.EXPENSE);
+      category.rename("Food");
+      categoryRepository.save(category);
+
+      Category found = categoryRepository.findByIdAndUser(category.getId(), userId).orElseThrow();
+      assertThat(found).usingRecursiveComparison().isEqualTo(category);
+    }
+
+    @Test
     @DisplayName("Should allow recreating category after soft delete")
     void shouldAllowRecreatingCategoryAfterSoftDelete() {
       UUID userId = insertUser();
