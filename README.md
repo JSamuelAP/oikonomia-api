@@ -257,6 +257,7 @@ deshabilitado.
 | `GET`    | `/api/v1/categories`                          | Listar categorías                                             |
 | `GET`    | `/api/v1/categories/{id}`                     | Detalle de una categoría                                      |
 | `POST`   | `/api/v1/categories`                          | Crear una categoría                                           |
+| `PUT`    | `/api/v1/categories/{id}`                     | Renombrar una categoría                                       |
 | `DELETE` | `/api/v1/categories/{id}`                     | Eliminar una categoría                                        |
 | `GET`    | `/api/v1/transactions?month=yyyy-MM`          | Listar las transacciones de un mes                            |
 | `GET`    | `/api/v1/transactions/{id}`                   | Detalle de una transacción                                    |
@@ -283,14 +284,14 @@ Convenciones que sigo:
 
 ## Pruebas
 
-Más de 300 pruebas:
+Más de 450 pruebas:
 
 | Tipo                   | Herramientas                        | Qué valida                                                                                                                       |
 |------------------------|-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | Unitarias de dominio   | JUnit 5, AssertJ                    | Invariantes de los modelos de dominio y reglas compartidas (dinero, periodos, JWT, rate limit).                                 |
 | Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
 | Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
-| Extremo a extremo      | RestTestClient, Testcontainers      | El flujo completo de autenticación (`AuthenticationFlowTest`) y el rate limit: cabeceras, CORS, preflight y límites por usuario (`RateLimitFlowTest`). |
+| Extremo a extremo      | RestTestClient, Testcontainers      | El flujo completo de autenticación (`AuthenticationFlowTest`), el rate limit: cabeceras, CORS, preflight y límites por usuario (`RateLimitFlowTest`), y la actualización de categorías (`UpdateCategoryFlowTest`). |
 | Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
 Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
@@ -389,8 +390,8 @@ que use el archivo `.env` y el perfil `dev`.
   proxy todos los clientes compartirían el mismo límite).
 - **Operación:** despliegue continuo (CD), observabilidad y monitoreo.
 - **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
-- **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación y rate limit; faltan las de categorías,
-  transacciones y presupuestos.
+- **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit y la actualización de
+  categorías; falta el resto de categorías, transacciones y presupuestos.
 
 ## Frontend
 

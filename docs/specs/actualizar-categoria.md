@@ -32,16 +32,16 @@ con sus transacciones y presupuestos. Este endpoint permite renombrarla conserva
 
 ## Criterios de aceptación
 
-- [ ] Dada una categoría activa propia, cuando hago PUT con un nombre válido, entonces responde `204` y un GET
+- [x] Dada una categoría activa propia, cuando hago PUT con un nombre válido, entonces responde `204` y un GET
       posterior devuelve el nombre nuevo con el mismo `flowType`.
-- [ ] Dada otra categoría activa propia con nombre "Comida" y el mismo `flowType`, cuando renombro a "Comida",
+- [x] Dada otra categoría activa propia con nombre "Comida" y el mismo `flowType`, cuando renombro a "Comida",
       entonces responde `409`.
-- [ ] Dada una categoría de otro `flowType` llamada "Comida", cuando renombro a "Comida", entonces responde `204`.
-- [ ] Cuando hago PUT con el nombre que ya tiene la categoría, entonces responde `204`.
-- [ ] Dada una categoría eliminada con nombre "Comida", cuando renombro otra a "Comida", entonces responde `204`.
-- [ ] Cuando el nombre está vacío, solo tiene espacios, tiene 1 carácter o más de 50, entonces responde `400`.
-- [ ] Cuando el id no existe, es de otro usuario o la categoría está eliminada, entonces responde `404`.
-- [ ] Sin token, responde `401`.
+- [x] Dada una categoría de otro `flowType` llamada "Comida", cuando renombro a "Comida", entonces responde `204`.
+- [x] Cuando hago PUT con el nombre que ya tiene la categoría, entonces responde `204`.
+- [x] Dada una categoría eliminada con nombre "Comida", cuando renombro otra a "Comida", entonces responde `204`.
+- [x] Cuando el nombre está vacío, solo tiene espacios, tiene 1 carácter o más de 50, entonces responde `400`.
+- [x] Cuando el id no existe, es de otro usuario o la categoría está eliminada, entonces responde `404`.
+- [x] Sin token, responde `401`.
 
 ## Contrato
 

@@ -161,6 +161,33 @@ public class CategoryTest {
   }
 
   @Nested
+  @DisplayName("Category rename")
+  class Rename {
+    @Test
+    @DisplayName("Should change name when name is valid")
+    void shouldChangeNameWhenNameIsValid() {
+      Category category = Category.create(VALID_USER_ID, VALID_NAME, VALID_FLOW_TYPE);
+      category.rename("Food");
+
+      SoftAssertions.assertSoftly(softly -> {
+        softly.assertThat(category.getName()).as("name").isEqualTo("Food");
+        softly.assertThat(category.getFlowType()).as("flowType").isEqualTo(VALID_FLOW_TYPE);
+      });
+    }
+
+    @ParameterizedTest(name = "should reject: \"{0}\"")
+    @DisplayName("Should reject when name is invalid")
+    @NullAndEmptySource
+    @ValueSource(strings = {"   ", "a", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
+    void shouldRejectWhenNameIsInvalid(String invalidName) {
+      Category category = Category.create(VALID_USER_ID, VALID_NAME, VALID_FLOW_TYPE);
+
+      assertThatThrownBy(() -> category.rename(invalidName)).isInstanceOf(DomainException.class);
+      assertThat(category.getName()).isEqualTo(VALID_NAME);
+    }
+  }
+
+  @Nested
   @DisplayName("Category deletion")
   class Deletion {
     @Test

@@ -11,7 +11,7 @@ import lombok.Getter;
 public final class Category {
   private final UUID id;
   private final UUID userId;
-  private final String name;
+  private String name;
   private final FlowType flowType;
   private Instant deletedAt;
 
@@ -51,6 +51,11 @@ public final class Category {
 
   public boolean isDeleted() {
     return deletedAt != null;
+  }
+
+  public void rename(String name) {
+    validateName(name);
+    this.name = name;
   }
 
   public void delete() {

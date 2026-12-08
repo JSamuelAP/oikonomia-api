@@ -8,6 +8,7 @@ import org.mapstruct.Mapper;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.Category;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CategoryDetail;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CreateCategoryCommand;
+import dev.jsamuelap.oikonomiaapi.category.domain.port.in.UpdateCategoryCommand;
 
 @Mapper(componentModel = "spring")
 public interface CategoryRestMapper {
@@ -18,4 +19,6 @@ public interface CategoryRestMapper {
   List<CategoryResponse> toResponse(List<Category> categories);
 
   CreateCategoryCommand toCommand(CreateCategoryRequest request, UUID userId);
+
+  UpdateCategoryCommand toCommand(UpdateCategoryRequest request, UUID id, UUID userId);
 }

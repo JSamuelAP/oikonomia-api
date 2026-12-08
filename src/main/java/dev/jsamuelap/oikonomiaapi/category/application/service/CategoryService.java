@@ -19,6 +19,8 @@ import dev.jsamuelap.oikonomiaapi.category.domain.port.in.DeleteCategoryUseCase;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.GetCategoriesByIdsUseCase;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.GetCategoryUseCase;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.ListCategoriesUseCase;
+import dev.jsamuelap.oikonomiaapi.category.domain.port.in.UpdateCategoryCommand;
+import dev.jsamuelap.oikonomiaapi.category.domain.port.in.UpdateCategoryUseCase;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.out.CategoryRepositoryPort;
 
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,7 @@ public class CategoryService
     GetCategoryUseCase,
     GetCategoriesByIdsUseCase,
     CreateCategoryUseCase,
+    UpdateCategoryUseCase,
     DeleteCategoryUseCase {
   private final CategoryRepositoryPort categoryRepository;
 
@@ -56,13 +59,23 @@ public class CategoryService
   @Override
   @Transactional
   public UUID createCategory(CreateCategoryCommand command) {
-    if (categoryRepository.existsByNameAndFlowTypeAndUserId(command.name(), command.flowType(), command.userId())) {
-      String flowTypeLabel = command.flowType() == FlowType.EXPENSE ? "gasto" : "ingreso";
-      throw new CategoryAlreadyExistsException(command.name(), flowTypeLabel);
-    }
+    validateNameIsAvailable(command.name(), command.flowType(), command.userId());
     Category category = Category.create(command.userId(), command.name(), command.flowType());
     Category saved = categoryRepository.save(category);
     return saved.getId();
+  }
+
+  @Override
+  @Transactional
+  public void update(UpdateCategoryCommand command) {
+    Category category = categoryRepository.findByIdAndUser(command.id(), command.userId()).filter(c -> !c.isDeleted())
+      .orElseThrow(() -> new CategoryNotFoundException(command.id()));
+    // Same name: skip the check, otherwise the category would collide with itself.
+    if (!command.name().equals(category.getName())) {
+      validateNameIsAvailable(command.name(), category.getFlowType(), command.userId());
+    }
+    category.rename(command.name());
+    categoryRepository.save(category);
   }
 
   @Override
@@ -73,6 +86,13 @@ public class CategoryService
     if (!category.isDeleted()) {
       category.delete();
       categoryRepository.save(category);
+    }
+  }
+
+  private void validateNameIsAvailable(String name, FlowType flowType, UUID userId) {
+    if (categoryRepository.existsByNameAndFlowTypeAndUserId(name, flowType, userId)) {
+      String flowTypeLabel = flowType == FlowType.EXPENSE ? "gasto" : "ingreso";
+      throw new CategoryAlreadyExistsException(name, flowTypeLabel);
     }
   }
 }

@@ -18,6 +18,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -29,6 +30,7 @@ import dev.jsamuelap.oikonomiaapi.category.domain.model.FlowType;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CategoryDetail;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CategoryView;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CreateCategoryCommand;
+import dev.jsamuelap.oikonomiaapi.category.domain.port.in.UpdateCategoryCommand;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.out.CategoryRepositoryPort;
 
 @ExtendWith(MockitoExtension.class)
@@ -132,6 +134,76 @@ class CategoryServiceTest {
       assertThat(savedId).isNotNull();
 
       verify(categoryRepository).save(argThat(category -> category.getUserId().equals(userId)));
+    }
+  }
+
+  @Nested
+  @DisplayName("Update category")
+  class Update {
+    private final UUID id = UUID.randomUUID();
+    private final UUID userId = UUID.randomUUID();
+
+    @Test
+    @DisplayName("Should reject when category does not exist")
+    void shouldRejectWhenCategoryDoesNotExist() {
+      when(categoryRepository.findByIdAndUser(id, userId)).thenReturn(Optional.empty());
+
+      assertThatThrownBy(() -> categoryService.update(new UpdateCategoryCommand(id, userId, "Food")))
+        .isInstanceOf(CategoryNotFoundException.class).hasMessageContaining(id.toString());
+
+      verify(categoryRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should reject when category is deleted")
+    void shouldRejectWhenCategoryIsDeleted() {
+      Category deleted = Category.reconstitute(id, userId, "Groceries", FlowType.EXPENSE, Instant.now());
+      when(categoryRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(deleted));
+
+      assertThatThrownBy(() -> categoryService.update(new UpdateCategoryCommand(id, userId, "Food")))
+        .isInstanceOf(CategoryNotFoundException.class);
+
+      verify(categoryRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should reject when name already exists with same flow type")
+    void shouldRejectWhenNameAlreadyExists() {
+      Category category = Category.reconstitute(id, userId, "Groceries", FlowType.EXPENSE, null);
+      when(categoryRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(category));
+      when(categoryRepository.existsByNameAndFlowTypeAndUserId("Food", FlowType.EXPENSE, userId)).thenReturn(true);
+
+      assertThatThrownBy(() -> categoryService.update(new UpdateCategoryCommand(id, userId, "Food")))
+        .isInstanceOf(CategoryAlreadyExistsException.class);
+
+      verify(categoryRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should save without checking duplicates when name is unchanged")
+    void shouldSaveWithoutCheckingDuplicatesWhenNameIsUnchanged() {
+      Category category = Category.reconstitute(id, userId, "Groceries", FlowType.EXPENSE, null);
+      when(categoryRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(category));
+
+      categoryService.update(new UpdateCategoryCommand(id, userId, "Groceries"));
+
+      verify(categoryRepository, never()).existsByNameAndFlowTypeAndUserId(any(), any(), any());
+      verify(categoryRepository).save(category);
+    }
+
+    @Test
+    @DisplayName("Should save renamed category when name is available")
+    void shouldSaveRenamedCategoryWhenNameIsAvailable() {
+      Category category = Category.reconstitute(id, userId, "Groceries", FlowType.EXPENSE, null);
+      when(categoryRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(category));
+      when(categoryRepository.existsByNameAndFlowTypeAndUserId("Food", FlowType.EXPENSE, userId)).thenReturn(false);
+
+      categoryService.update(new UpdateCategoryCommand(id, userId, "Food"));
+
+      ArgumentCaptor<Category> captor = ArgumentCaptor.forClass(Category.class);
+      verify(categoryRepository).save(captor.capture());
+      assertThat(captor.getValue()).usingRecursiveComparison()
+        .isEqualTo(Category.reconstitute(id, userId, "Food", FlowType.EXPENSE, null));
     }
   }
 
