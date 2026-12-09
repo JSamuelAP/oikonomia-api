@@ -25,17 +25,21 @@ import dev.jsamuelap.oikonomiaapi.shared.security.jwt.AuthenticatedPrincipal;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/categories")
+@RequestMapping(CategoryController.BASE_PATH)
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Categories", description = "Category management endpoints")
 public class CategoryController {
+  static final String BASE_PATH = "/api/v1/categories";
+
   private final ListCategoriesUseCase listCategoriesUseCase;
   private final CreateCategoryUseCase createCategoryUseCase;
   private final GetCategoryUseCase getCategoryUseCase;
@@ -65,14 +69,16 @@ public class CategoryController {
 
   @PostMapping()
   @Operation(summary = "Create a new category", description = "Creates a new category for the authenticated user")
-  @ApiResponse(responseCode = "201", description = "Category created successfully")
+  @ApiResponse(responseCode = "201", description = "Category created successfully",
+    headers = @Header(name = "Location", description = "URI of the created category",
+      schema = @Schema(type = "string", format = "uri-reference")))
   @ApiResponse(responseCode = "409", description = "Category with this name and flow type already exists for the user")
   public ResponseEntity<Void> create(
     @Parameter(description = "Category creation request",
       required = true) @Valid @RequestBody CreateCategoryRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID categoryId = createCategoryUseCase.createCategory(mapper.toCommand(request, principal.userId()));
-    return ResponseEntity.created(URI.create("/api/v1/categories/" + categoryId)).build();
+    return ResponseEntity.created(URI.create(BASE_PATH + "/" + categoryId)).build();
   }
 
   @PutMapping("/{id}")

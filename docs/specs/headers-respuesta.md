@@ -13,6 +13,7 @@ Un front en otro origen no puede leer el `Location` de los `201`, no recibe el c
 - `WWW-Authenticate: Bearer` en todas las respuestas `401`.
 - Header `RateLimit-Reset` en las respuestas de rutas con rate limit.
 - Documentar `RateLimit-Reset` y `WWW-Authenticate` en OpenAPI, junto a `RateLimit-Limit` y `RateLimit-Remaining`.
+- Documentar `Location` en OpenAPI en las respuestas `201` que lo envían (categorías, presupuestos, transacciones).
 
 ### Fuera de alcance
 
@@ -32,8 +33,10 @@ Un front en otro origen no puede leer el `Location` de los `201`, no recibe el c
 
 ## Criterios de aceptación
 
-- [ ] Cuando un preflight CORS llega desde un origen permitido, entonces `Access-Control-Expose-Headers` incluye
-      `Location` y `RateLimit-Reset`, además de los ya expuestos.
+- [x] Cuando se crea un recurso desde un origen permitido, entonces la respuesta `201` incluye `Location` y
+      `Access-Control-Expose-Headers` incluye `Location`.
+- [ ] Cuando una ruta con rate limit recibe una petición desde un origen permitido, entonces
+      `Access-Control-Expose-Headers` incluye `RateLimit-Reset`, además de los ya expuestos.
 - [ ] Sin token, o con un token inválido, una ruta protegida responde `401` con `WWW-Authenticate: Bearer`.
 - [ ] Un login con credenciales incorrectas y un refresh con token inválido responden `401` con
       `WWW-Authenticate: Bearer`.
@@ -43,6 +46,7 @@ Un front en otro origen no puede leer el `Location` de los `201`, no recibe el c
 - [ ] Un preflight `OPTIONS` no incluye `RateLimit-Reset`.
 - [ ] La especificación OpenAPI documenta `RateLimit-Reset` donde ya documenta `RateLimit-Limit`, y
       `WWW-Authenticate` en las respuestas `401`.
+- [x] La especificación OpenAPI documenta `Location` en el `201` de crear categoría, presupuesto y transacción.
 
 ## Contrato
 
