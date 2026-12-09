@@ -21,7 +21,8 @@ public class CorsConfig {
     configuration.setAllowedOrigins(corsProperties.allowedOrigins());
     configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
     configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
-    configuration.setExposedHeaders(List.of("Retry-After", "RateLimit-Limit", "RateLimit-Remaining"));
+    configuration.setExposedHeaders(List.of("Location", "WWW-Authenticate", "Retry-After", "RateLimit-Limit",
+      "RateLimit-Remaining", "RateLimit-Reset"));
     configuration.setAllowCredentials(true);
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

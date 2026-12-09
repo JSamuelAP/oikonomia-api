@@ -30,17 +30,21 @@ import dev.jsamuelap.oikonomiaapi.transaction.domain.port.in.UpdateTransactionUs
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/transactions")
+@RequestMapping(TransactionController.BASE_PATH)
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Transactions", description = "Transaction management endpoints")
 public class TransactionController {
+  static final String BASE_PATH = "/api/v1/transactions";
+
   private final ListTransactionsUseCase listTransactionsUseCase;
   private final GetTransactionUseCase getTransactionUseCase;
   private final CreateTransactionUseCase createTransactionUseCase;
@@ -84,13 +88,15 @@ public class TransactionController {
 
   @PostMapping
   @Operation(summary = "Create a new transaction", description = "Creates a new transaction for the authenticated user")
-  @ApiResponse(responseCode = "201", description = "Transaction created successfully")
+  @ApiResponse(responseCode = "201", description = "Transaction created successfully",
+    headers = @Header(name = "Location", description = "URI of the created transaction",
+      schema = @Schema(type = "string", format = "uri-reference")))
   public ResponseEntity<Void> create(
     @Parameter(description = "Transaction creation request",
       required = true) @Valid @RequestBody final CreateTransactionRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID transactionId = createTransactionUseCase.create(mapper.toCommand(request, principal.userId()));
-    return ResponseEntity.created(URI.create("/api/v1/transactions/" + transactionId)).build();
+    return ResponseEntity.created(URI.create(BASE_PATH + "/" + transactionId)).build();
   }
 
   @PutMapping("/{id}")

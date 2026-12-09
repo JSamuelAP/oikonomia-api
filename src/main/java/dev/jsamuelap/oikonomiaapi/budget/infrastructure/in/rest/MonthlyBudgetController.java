@@ -30,17 +30,21 @@ import dev.jsamuelap.oikonomiaapi.shared.security.jwt.AuthenticatedPrincipal;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/v1/monthly-budgets")
+@RequestMapping(MonthlyBudgetController.BASE_PATH)
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Monthly Budgets", description = "Monthly budget management endpoints")
 public class MonthlyBudgetController {
+  static final String BASE_PATH = "/api/v1/monthly-budgets";
+
   private final ListMonthlyBudgetUseCase listMonthlyBudgetUseCase;
   private final GetMonthlyBudgetUseCase getMonthlyBudgetUseCase;
   private final CreateMonthlyBudgetUseCase createMonthlyBudgetUseCase;
@@ -84,14 +88,16 @@ public class MonthlyBudgetController {
   @PostMapping()
   @Operation(summary = "Create a new monthly budget",
     description = "Creates a new monthly budget for the authenticated user")
-  @ApiResponse(responseCode = "201", description = "Monthly budget created successfully")
+  @ApiResponse(responseCode = "201", description = "Monthly budget created successfully",
+    headers = @Header(name = "Location", description = "URI of the created monthly budget",
+      schema = @Schema(type = "string", format = "uri-reference")))
   @ApiResponse(responseCode = "409", description = "Monthly budget for this category and period already exists")
   public ResponseEntity<Void> create(
     @Parameter(description = "Monthly budget creation request",
       required = true) @Valid @RequestBody final CreateMonthlyBudgetRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID monthlyBudgetId = createMonthlyBudgetUseCase.create(mapper.toCommand(request, principal.userId()));
-    return ResponseEntity.created(URI.create("/api/v1/monthly-budgets/" + monthlyBudgetId)).build();
+    return ResponseEntity.created(URI.create(BASE_PATH + "/" + monthlyBudgetId)).build();
   }
 
   @PutMapping("/{id}")

@@ -38,14 +38,29 @@ public class RateLimitFlowTest extends IntegrationTestSupport {
   @DisplayName("Should reject login after the burst with Retry-After and CORS headers")
   void shouldRejectLoginAfterTheBurstWithRetryAfterAndCorsHeaders() {
     attemptLogin().expectStatus().isUnauthorized().expectHeader().valueEquals("RateLimit-Limit", "2").expectHeader()
-      .valueEquals("RateLimit-Remaining", "1");
+      .valueEquals("RateLimit-Remaining", "1").expectHeader().exists("RateLimit-Reset");
     attemptLogin().expectStatus().isUnauthorized().expectHeader().valueEquals("RateLimit-Remaining", "0");
 
     attemptLogin().expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS).expectHeader().exists(HttpHeaders.RETRY_AFTER)
       .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON).expectHeader()
       .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ORIGIN).expectHeader()
       .value(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
-        exposed -> assertThat(exposed).contains("Retry-After", "RateLimit-Remaining"));
+        exposed -> assertThat(exposed).contains("Retry-After", "RateLimit-Remaining", "RateLimit-Reset"));
+  }
+
+  @Test
+  @DisplayName("Should document RateLimit-Reset next to RateLimit-Limit")
+  void shouldDocumentRateLimitResetNextToRateLimitLimit() {
+    client.get().uri("/api-docs").exchange().expectStatus().isOk().expectBody()
+      .jsonPath("$.paths['/api/v1/auth/login'].post.responses['429'].headers.RateLimit-Limit").exists()
+      .jsonPath("$.paths['/api/v1/auth/login'].post.responses['429'].headers.RateLimit-Reset").exists()
+      .jsonPath("$.paths['/api/v1/users/me'].get.responses['200'].headers.RateLimit-Limit").exists()
+      .jsonPath("$.paths['/api/v1/users/me'].get.responses['200'].headers.RateLimit-Reset").exists()
+      .jsonPath("$.paths['/api/v1/users/me'].get.responses['200'].headers.Retry-After").doesNotExist()
+      .jsonPath("$.paths['/api/v1/auth/login'].post.responses['401'].headers.RateLimit-Limit").exists()
+      .jsonPath("$.paths['/api/v1/auth/login'].post.responses['401'].headers.RateLimit-Remaining").exists()
+      .jsonPath("$.paths['/api/v1/auth/login'].post.responses['401'].headers.RateLimit-Reset").exists()
+      .jsonPath("$.paths['/api/v1/users/me'].get.responses['401'].headers.RateLimit-Reset").exists();
   }
 
   @Test
@@ -53,7 +68,8 @@ public class RateLimitFlowTest extends IntegrationTestSupport {
   void shouldNotConsumeTokensWithCorsPreflight() {
     for (int i = 0; i < 5; i++) {
       client.options().uri("/api/v1/auth/refresh").header(HttpHeaders.ORIGIN, ORIGIN)
-        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST").exchange().expectStatus().isOk();
+        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST").exchange().expectStatus().isOk().expectHeader()
+        .doesNotExist("RateLimit-Reset");
     }
 
     client.post().uri("/api/v1/auth/refresh").exchange().expectStatus().isUnauthorized();

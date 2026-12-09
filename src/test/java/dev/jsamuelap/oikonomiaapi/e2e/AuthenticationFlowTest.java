@@ -3,6 +3,7 @@ package dev.jsamuelap.oikonomiaapi.e2e;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
@@ -17,18 +18,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.JwtCookies;
-import dev.jsamuelap.oikonomiaapi.support.IntegrationTestSupport;
+import dev.jsamuelap.oikonomiaapi.shared.security.jwt.JwtService;
+import dev.jsamuelap.oikonomiaapi.support.ApiFlowTestSupport;
 import dev.jsamuelap.oikonomiaapi.user.infrastructure.in.rest.LoginResponse;
 
 @DisplayName("Authentication flow E2E tests")
-public class AuthenticationFlowTest extends IntegrationTestSupport {
+public class AuthenticationFlowTest extends ApiFlowTestSupport {
   @Autowired
-  private RestTestClient client;
-
-  private static final String PASSWORD = "Password123#";
+  private JwtService jwtService;
 
   private record Session(String accessToken, String refreshToken) {
   }
@@ -48,13 +47,23 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @DisplayName("Should reject protected route without token")
     void shouldRejectProtectedRouteWithoutToken() {
       client.get().uri("/api/v1/users/me").exchange().expectStatus().isUnauthorized().expectHeader()
-        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON).expectHeader()
+        .valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+    }
+
+    @Test
+    @DisplayName("Should expose WWW-Authenticate when request comes from an allowed origin")
+    void shouldExposeWwwAuthenticateWhenRequestComesFromAllowedOrigin() {
+      client.get().uri("/api/v1/users/me").header(HttpHeaders.ORIGIN, ORIGIN).exchange().expectStatus().isUnauthorized()
+        .expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer").expectHeader()
+        .value(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
+          exposed -> assertThat(exposed).contains(HttpHeaders.WWW_AUTHENTICATE));
     }
 
     @Test
     @DisplayName("Should accept valid access token")
     void shouldAcceptValidAccessToken() {
-      Session session = signupAndLogin("sam@example.com");
+      Session session = openSession("sam@example.com");
 
       client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + session.accessToken())
         .exchange().expectStatus().isOk().expectBody().jsonPath("$.email").isEqualTo("sam@example.com");
@@ -63,21 +72,39 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @Test
     @DisplayName("Should reject refresh token used as bearer")
     void shouldRejectRefreshTokenUsedAsBearer() {
-      Session session = signupAndLogin("sam@example.com");
+      Session session = openSession("sam@example.com");
 
       client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + session.refreshToken())
-        .exchange().expectStatus().isUnauthorized();
+        .exchange().expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @Test
     @DisplayName("Should reject tampered signature")
     void shouldRejectTamperedSignature() {
-      Session session = signupAndLogin("sam@example.com");
+      Session session = openSession("sam@example.com");
       String[] parts = session.accessToken().split("\\.");
       String tampered = parts[0] + "." + parts[1] + "A".repeat(43);
 
       client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + tampered).exchange()
-        .expectStatus().isUnauthorized();
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+    }
+
+    @Test
+    @DisplayName("Should reject expired token")
+    void shouldRejectExpiredToken() {
+      String expired = jwtService.generate(UUID.randomUUID().toString(),
+        Map.of("email", "sam@example.com", "type", "access"), Duration.ofMinutes(-1));
+
+      client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + expired).exchange()
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+    }
+
+    @ParameterizedTest
+    @DisplayName("Should challenge with Bearer when Authorization header is malformed")
+    @ValueSource(strings = {"Basic dXNlcjpwYXNz", "Bearer", "abc"})
+    void shouldChallengeWithBearerWhenAuthorizationHeaderIsMalformed(String authorization) {
+      client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, authorization).exchange().expectStatus()
+        .isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @ParameterizedTest
@@ -85,7 +112,7 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @ValueSource(strings = {"not-a-jwt", "a.b.c"})
     void shouldRejectMalformedToken(String token) {
       client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange()
-        .expectStatus().isUnauthorized();
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
   }
 
@@ -101,7 +128,7 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @Test
     @DisplayName("Should revoke every session and expire cookie")
     void shouldRevokeEverySessionAndExpireCookie() {
-      Session first = signupAndLogin("sam@example.com");
+      Session first = openSession("sam@example.com");
       login("sam@example.com");
       assertThat(activeRefreshToken()).isEqualTo(2);
 
@@ -115,7 +142,7 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @Test
     @DisplayName("Should reject refresh after logout")
     void shouldRejectRefreshAfterLogout() {
-      Session session = signupAndLogin("sam@example.com");
+      Session session = openSession("sam@example.com");
 
       client.post().uri("/api/v1/auth/logout").header(HttpHeaders.AUTHORIZATION, "Bearer " + session.accessToken())
         .exchange().expectStatus().isNoContent();
@@ -137,6 +164,16 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
       String unknownEmail = failedLoginBody("nobody@example.com", PASSWORD);
 
       assertThat(wrongPassword).isEqualTo(unknownEmail);
+    }
+
+    @Test
+    @DisplayName("Should challenge with Bearer when credentials are wrong")
+    void shouldChallengeWithBearerWhenCredentialsAreWrong() {
+      signup("sam@example.com");
+
+      client.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        .body(Map.of("email", "sam@example.com", "password", "Wrong123#")).exchange().expectStatus().isUnauthorized()
+        .expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @Test
@@ -187,7 +224,7 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @Test
     @DisplayName("Should store only a hash of the refresh token")
     void shouldStoreOnlyAHashOfTheRefreshToken() {
-      Session session = signupAndLogin("sam@example.com");
+      Session session = openSession("sam@example.com");
 
       String stored = jdbc.queryForObject("SELECT token_hash FROM refresh_tokens", String.class);
 
@@ -197,7 +234,7 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @Test
     @DisplayName("Should rotate token on refresh")
     void shouldRotateTokenOnRefresh() {
-      Session first = signupAndLogin("sam@example.com");
+      Session first = openSession("sam@example.com");
       Session rotated = refresh(first.refreshToken());
 
       UUID replacedBy = jdbc.queryForObject("SELECT replaced_by FROM refresh_tokens WHERE revoked = true", UUID.class);
@@ -225,13 +262,13 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @DisplayName("Should reject unknown refresh token")
     void shouldRejectUnknownRefreshToken() {
       client.post().uri("/api/v1/auth/refresh").header(HttpHeaders.COOKIE, cookieHeader("garbage")).exchange()
-        .expectStatus().isUnauthorized();
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @Test
     @DisplayName("Should reject access token sent as refresh cookie")
     void shouldRejectAccessTokenSentAsRefreshCookie() {
-      Session session = signupAndLogin("sam@example.com");
+      Session session = openSession("sam@example.com");
 
       client.post().uri("/api/v1/auth/refresh").header(HttpHeaders.COOKIE, cookieHeader(session.accessToken()))
         .exchange().expectStatus().isUnauthorized();
@@ -240,7 +277,7 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     @Test
     @DisplayName("Should revoke all sessions where rotated token is reused")
     void shouldRevokeAllSessionsWhereRotatedTokenIsReused() {
-      Session first = signupAndLogin("sam@example.com");
+      Session first = openSession("sam@example.com");
       Session rotated = refresh(first.refreshToken());
 
       client.post().uri("/api/v1/auth/refresh").header(HttpHeaders.COOKIE, cookieHeader(first.refreshToken()))
@@ -303,17 +340,25 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("Should document WWW-Authenticate in unauthorized responses")
+    void shouldDocumentWwwAuthenticateInUnauthorizedResponses() {
+      client.get().uri("/api-docs").exchange().expectStatus().isOk().expectBody()
+        .jsonPath("$.paths['/api/v1/auth/login'].post.responses['401'].headers['WWW-Authenticate']").exists()
+        .jsonPath("$.paths['/api/v1/users/me'].get.responses['401'].headers['WWW-Authenticate']").exists();
+    }
+
+    @Test
     @DisplayName("Should answer CORS preflight for logout")
     void shouldAnswerCorsPreflightForLogout() {
-      client.options().uri("/api/v1/auth/logout").header(HttpHeaders.ORIGIN, "http://localhost:4200")
+      client.options().uri("/api/v1/auth/logout").header(HttpHeaders.ORIGIN, ORIGIN)
         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type").exchange().expectStatus()
-        .isOk().expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:4200")
-        .expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+        .isOk().expectHeader().valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ORIGIN).expectHeader()
+        .valueEquals(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
     }
   }
 
-  private Session signupAndLogin(String email) {
+  private Session openSession(String email) {
     signup(email);
     return login(email);
   }
@@ -323,12 +368,6 @@ public class AuthenticationFlowTest extends IntegrationTestSupport {
       .body(Map.of("email", email, "password", PASSWORD)).exchange().expectStatus().isOk()
       .expectBody(LoginResponse.class).returnResult();
     return toSession(result);
-  }
-
-  private void signup(String email) {
-    client.post().uri("/api/v1/auth/signup").contentType(MediaType.APPLICATION_JSON)
-      .body(Map.of("firstName", "Sam", "lastName", "Aldana", "email", email, "password", PASSWORD)).exchange()
-      .expectStatus().isCreated();
   }
 
   private Session refresh(String refreshToken) {

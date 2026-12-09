@@ -231,8 +231,9 @@ sequenceDiagram
 | Resto de `/api/**`           | 120 solicitudes, recarga de 120 cada minuto    | `id` del usuario con sesión; IP sin ella  |
 
 - El filtro corre después del filtro JWT, para conocer al usuario autenticado.
-- Cada respuesta limitada incluye `RateLimit-Limit` y `RateLimit-Remaining`. Al superar el límite respondo `429` con
-  `Retry-After` y un `ProblemDetail`.
+- Cada respuesta de estas rutas, de éxito o de error, incluye `RateLimit-Limit`, `RateLimit-Remaining` y
+  `RateLimit-Reset`. Al superar el límite respondo `429` con
+  `Retry-After`.
 - Los preflight `OPTIONS` de CORS no consumen tokens.
 - Solo limito las rutas bajo `/api/**`: Swagger y actuator quedan fuera.
 
@@ -279,19 +280,22 @@ Convenciones que sigo:
 - Rutas versionadas y anidadas.
 - Recursos con sustantivos, no verbos.
 - Errores con `ProblemDetail` (RFC 9457).
-- `POST` no devuelve el recurso: responde `201` con la cabecera `Location` que apunta a él.
+- `POST` no devuelve el recurso: responde `201` con la cabecera `Location` (URI relativo) que apunta a él.
 - `PUT` y `DELETE` responden `204`.
+- Los `401` incluyen `WWW-Authenticate: Bearer` (RFC 9110).
+- Para clientes en otro origen, CORS expone `Location`, `WWW-Authenticate`, `Retry-After` y las cabeceras
+  `RateLimit-*`.
 
 ## Pruebas
 
-Más de 450 pruebas:
+Más de 500 pruebas:
 
 | Tipo                   | Herramientas                        | Qué valida                                                                                                                       |
 |------------------------|-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | Unitarias de dominio   | JUnit 5, AssertJ                    | Invariantes de los modelos de dominio y reglas compartidas (dinero, periodos, JWT, rate limit).                                 |
 | Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
 | Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
-| Extremo a extremo      | RestTestClient, Testcontainers      | El flujo completo de autenticación (`AuthenticationFlowTest`), el rate limit: cabeceras, CORS, preflight y límites por usuario (`RateLimitFlowTest`), y la actualización de categorías (`UpdateCategoryFlowTest`). |
+| Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
 | Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
 Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
@@ -390,8 +394,8 @@ que use el archivo `.env` y el perfil `dev`.
   proxy todos los clientes compartirían el mismo límite).
 - **Operación:** despliegue continuo (CD), observabilidad y monitoreo.
 - **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
-- **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit y la actualización de
-  categorías; falta el resto de categorías, transacciones y presupuestos.
+- **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit, la actualización de
+  categorías y la creación de los tres recursos; falta el resto de operaciones.
 
 ## Frontend
 

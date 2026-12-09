@@ -4,8 +4,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -18,6 +20,7 @@ import dev.jsamuelap.oikonomiaapi.shared.domain.exception.AuthenticationExceptio
 import dev.jsamuelap.oikonomiaapi.shared.domain.exception.ConflictException;
 import dev.jsamuelap.oikonomiaapi.shared.domain.exception.DomainException;
 import dev.jsamuelap.oikonomiaapi.shared.domain.exception.NotFoundException;
+import dev.jsamuelap.oikonomiaapi.shared.security.jwt.AuthChallenge;
 
 import tools.jackson.databind.exc.ValueInstantiationException;
 
@@ -67,10 +70,11 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(AuthenticationException.class)
-  public ProblemDetail handleAuthenticationException(AuthenticationException ex) {
+  public ResponseEntity<ProblemDetail> handleAuthenticationException(AuthenticationException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
     problem.setTitle("Error de autorización");
-    return problem;
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).header(HttpHeaders.WWW_AUTHENTICATE, AuthChallenge.BEARER)
+      .body(problem);
   }
 
   @ExceptionHandler(NotFoundException.class)
