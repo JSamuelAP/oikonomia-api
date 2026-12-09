@@ -92,6 +92,7 @@ public class MonthlyBudgetService
   }
 
   @Override
+  @Transactional
   public void update(UpdateMonthlyBudgetCommand command) {
     MonthlyBudget budget = monthlyBudgetRepository.findByIdAndUser(command.id(), command.userId())
       .orElseThrow(() -> new MonthlyBudgetNotFoundException(command.id()));

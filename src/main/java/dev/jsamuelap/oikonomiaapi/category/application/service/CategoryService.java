@@ -38,6 +38,7 @@ public class CategoryService
   private final CategoryRepositoryPort categoryRepository;
 
   @Override
+  @Transactional(readOnly = true)
   public List<Category> getAll(UUID userId) {
     return categoryRepository.findByUser(userId);
   }
