@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -26,16 +25,30 @@ import dev.jsamuelap.oikonomiaapi.shared.security.jwt.AuthenticatedPrincipal;
 
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
+import io.github.bucket4j.TimeMeter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 
-@RequiredArgsConstructor
 public class RateLimitFilter extends OncePerRequestFilter {
+  private static final long NANOS_PER_SECOND = 1_000_000_000L;
+
   private final RateLimitProperties properties;
   private final JacksonJsonHttpMessageConverter converter;
+  private final TimeMeter timeMeter;
+
+  public RateLimitFilter(RateLimitProperties properties, JacksonJsonHttpMessageConverter converter) {
+    this(properties, converter, TimeMeter.SYSTEM_MILLISECONDS);
+  }
+
+  // el reloj se inyecta para fijar el tiempo en los tests
+  RateLimitFilter(RateLimitProperties properties, JacksonJsonHttpMessageConverter converter, TimeMeter timeMeter) {
+    super();
+    this.properties = properties;
+    this.converter = converter;
+    this.timeMeter = timeMeter;
+  }
 
   private final Cache<String, Bucket> buckets = Caffeine.newBuilder().maximumSize(100_000)
     .expireAfterAccess(Duration.ofHours(2)).build();
@@ -62,6 +75,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     response.setHeader("RateLimit-Limit", String.valueOf(limits.capacity()));
     response.setHeader("RateLimit-Remaining", String.valueOf(probe.getRemainingTokens()));
+    response.setHeader("RateLimit-Reset", String.valueOf(ceilSeconds(probe.getNanosToWaitForReset())));
 
     if (probe.isConsumed()) {
       filterChain.doFilter(request, response);
@@ -96,14 +110,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
     return policy.name().toLowerCase(Locale.ROOT) + ":ip" + request.getRemoteAddr();
   }
 
-  private static Bucket newBucket(RateLimitProperties.Policy limits) {
-    return Bucket.builder()
+  private Bucket newBucket(RateLimitProperties.Policy limits) {
+    return Bucket.builder().withCustomTimePrecision(timeMeter)
       .addLimit(limit -> limit.capacity(limits.capacity()).refillGreedy(limits.refillTokens(), limits.refillPeriod()))
       .build();
   }
 
+  // Reset siempre espera >= que Retry-After, así que con el mismo redondeo nunca
+  // lo queda por debajo
+  private static long ceilSeconds(long nanos) {
+    return Duration.ofNanos(nanos).plusNanos(NANOS_PER_SECOND - 1).toSeconds();
+  }
+
   private void reject(HttpServletResponse response, ConsumptionProbe probe) throws IOException {
-    long retryAfterSeconds = TimeUnit.NANOSECONDS.toSeconds(probe.getNanosToWaitForRefill()) + 1;
+    long retryAfterSeconds = ceilSeconds(probe.getNanosToWaitForRefill());
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
       "Demasiadas solicitudes. Intenta de nuevo más tarde.");
     response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());

@@ -30,6 +30,7 @@ public class OpenApiErrorsConfig {
   private static final String PROBLEM_JSON = "application/problem+json";
   private static final String SCHEMA_NAME = "ProblemDetail";
   private static final String UNAUTHORIZED_CODE = "401";
+  private static final String TOO_MANY_REQUESTS_CODE = "429";
 
   @Bean
   public OpenApiCustomizer problemDetailCustomizer(RateLimitProperties rateLimit) {
@@ -115,19 +116,20 @@ public class OpenApiErrorsConfig {
       .description("Capacidad máxima (rafaga) del límite que se aplica a la ruta.").schema(new IntegerSchema()));
     components.addHeaders("RateLimit-Remaining", new Header()
       .description("Peticiones que quedan antes de que empiecen a rechazarse.").schema(new IntegerSchema()));
+    components.addHeaders("RateLimit-Reset",
+      new Header().description("Segundos hasta que el límite recupera toda su capacidad.").schema(new IntegerSchema()));
   }
 
   private void addRateLimitHeaders(Map<String, ApiResponse> responses) {
-    final String TOO_MANY_REQUESTS_CODE = "429";
+    // el filtro los fija antes de la cadena: van en toda respuesta de una ruta
+    // limitada
     responses.forEach((code, response) -> {
-      if (code.startsWith("2")) {
-        addHeaderRef(response, "RateLimit-Limit");
-        addHeaderRef(response, "RateLimit-Remaining");
-      } else if (TOO_MANY_REQUESTS_CODE.equals(code)) {
+      if (TOO_MANY_REQUESTS_CODE.equals(code)) {
         addHeaderRef(response, "Retry-After");
-        addHeaderRef(response, "RateLimit-Limit");
-        addHeaderRef(response, "RateLimit-Remaining");
       }
+      addHeaderRef(response, "RateLimit-Limit");
+      addHeaderRef(response, "RateLimit-Remaining");
+      addHeaderRef(response, "RateLimit-Reset");
     });
   }
 
@@ -142,6 +144,8 @@ public class OpenApiErrorsConfig {
 
       Cada límite admite una ráfaga de hasta la capacidad indicada y se recarga de forma continua.
       Al superarlo, la API responde `429` con la cabecera `Retry-After`.
+      Todas las respuestas de estas rutas, de éxito o de error, incluyen `RateLimit-Limit`, `RateLimit-Remaining` y
+      `RateLimit-Reset` (segundos hasta que el límite recupera toda su capacidad).
 
       | Ruta | Clave | Ráfaga | Recarga |
       |---|---|---|---|
