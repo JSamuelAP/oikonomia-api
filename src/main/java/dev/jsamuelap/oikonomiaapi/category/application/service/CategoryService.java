@@ -90,8 +90,7 @@ public class CategoryService
 
   private void validateNameIsAvailable(String name, FlowType flowType, UUID userId) {
     if (categoryRepository.existsByNameAndFlowTypeAndUserId(name, flowType, userId)) {
-      String flowTypeLabel = flowType == FlowType.EXPENSE ? "gasto" : "ingreso";
-      throw new CategoryAlreadyExistsException(name, flowTypeLabel);
+      throw new CategoryAlreadyExistsException(name, flowType);
     }
   }
 }

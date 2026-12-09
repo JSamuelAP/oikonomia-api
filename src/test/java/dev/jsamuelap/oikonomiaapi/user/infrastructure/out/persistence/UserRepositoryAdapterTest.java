@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import dev.jsamuelap.oikonomiaapi.support.IntegrationTestSupport;
+import dev.jsamuelap.oikonomiaapi.user.domain.exception.UserAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.user.domain.model.User;
 import dev.jsamuelap.oikonomiaapi.user.domain.port.out.UserRepositoryPort;
 
@@ -41,7 +42,17 @@ public class UserRepositoryAdapterTest extends IntegrationTestSupport {
       newUser("Sam", "sam@example.com", "hash1");
 
       assertThatThrownBy(() -> newUser("Manuel", "sam@example.com", "hash2"))
-        .isInstanceOf(DataIntegrityViolationException.class);
+        .isInstanceOf(UserAlreadyExistsException.class);
+    }
+
+    @Test
+    @DisplayName("Should reject duplicate when saving inside a transaction")
+    void shouldRejectDuplicateWhenSavingInsideTransaction() {
+      newUser("Sam", "sam@example.com", "hash1");
+
+      assertThatThrownBy(
+        () -> transactionTemplate.executeWithoutResult(status -> newUser("Manuel", "sam@example.com", "hash2")))
+        .isInstanceOf(UserAlreadyExistsException.class);
     }
 
     @Test

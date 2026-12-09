@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import dev.jsamuelap.oikonomiaapi.budget.domain.exception.MonthlyBudgetAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.budget.domain.model.MonthlyBudget;
 import dev.jsamuelap.oikonomiaapi.budget.domain.port.out.MonthlyBudgetRepositoryPort;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.FlowType;
@@ -144,7 +145,19 @@ public class MonthlyBudgetRepositoryAdapterTest extends IntegrationTestSupport {
 
       MonthlyBudget budget = MonthlyBudget.create(userId, categoryId, (short) 10, (short) 2026,
         new BigDecimal("200.00"));
-      assertThatThrownBy(() -> budgetRepository.save(budget)).isInstanceOf(DataIntegrityViolationException.class);
+      assertThatThrownBy(() -> budgetRepository.save(budget)).isInstanceOf(MonthlyBudgetAlreadyExistsException.class);
+    }
+
+    @Test
+    @DisplayName("Should reject duplicate when saving inside a transaction")
+    void shouldRejectDuplicateWhenSavingInsideTransaction() {
+      UUID userId = insertUser();
+      UUID categoryId = insertCategory(userId, "Groceries", FlowType.EXPENSE);
+      newMonthlyBudgetOn(userId, categoryId, 10, 2026);
+
+      assertThatThrownBy(
+        () -> transactionTemplate.executeWithoutResult(status -> newMonthlyBudgetOn(userId, categoryId, 10, 2026)))
+        .isInstanceOf(MonthlyBudgetAlreadyExistsException.class);
     }
 
     @Test
@@ -178,7 +191,7 @@ public class MonthlyBudgetRepositoryAdapterTest extends IntegrationTestSupport {
       MonthlyBudget other = newMonthlyBudgetOn(userId, categoryId, 11, 2026);
       other.changeMonth((short) 10);
 
-      assertThatThrownBy(() -> budgetRepository.save(other)).isInstanceOf(DataIntegrityViolationException.class);
+      assertThatThrownBy(() -> budgetRepository.save(other)).isInstanceOf(MonthlyBudgetAlreadyExistsException.class);
     }
   }
 

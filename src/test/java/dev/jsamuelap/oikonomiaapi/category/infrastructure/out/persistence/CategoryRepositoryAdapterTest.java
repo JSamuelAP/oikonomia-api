@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 
+import dev.jsamuelap.oikonomiaapi.category.domain.exception.CategoryAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.Category;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.FlowType;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CategoryDetail;
@@ -84,7 +84,18 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       newCategory(userId, "Groceries", FlowType.EXPENSE);
 
       assertThatThrownBy(() -> newCategory(userId, "Groceries", FlowType.EXPENSE))
-        .isInstanceOf(DataIntegrityViolationException.class);
+        .isInstanceOf(CategoryAlreadyExistsException.class);
+    }
+
+    @Test
+    @DisplayName("Should reject duplicate when saving inside a transaction")
+    void shouldRejectDuplicateWhenSavingInsideTransaction() {
+      UUID userId = insertUser();
+      newCategory(userId, "Groceries", FlowType.EXPENSE);
+
+      assertThatThrownBy(
+        () -> transactionTemplate.executeWithoutResult(status -> newCategory(userId, "Groceries", FlowType.EXPENSE)))
+        .isInstanceOf(CategoryAlreadyExistsException.class);
     }
 
     @Test

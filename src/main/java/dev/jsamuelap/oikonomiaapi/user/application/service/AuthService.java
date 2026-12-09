@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.jsamuelap.oikonomiaapi.shared.domain.exception.AuthenticationException;
-import dev.jsamuelap.oikonomiaapi.shared.domain.exception.ConflictException;
+import dev.jsamuelap.oikonomiaapi.user.domain.exception.UserAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.user.domain.model.RefreshToken;
 import dev.jsamuelap.oikonomiaapi.user.domain.model.User;
 import dev.jsamuelap.oikonomiaapi.user.domain.port.in.AuthenticateUserCommand;
@@ -42,7 +42,7 @@ public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase
   @Transactional
   public UUID registerUser(RegisterUserCommand command) {
     if (userRepository.existsByEmail(command.email())) {
-      throw new ConflictException("Ya existe un usuario con este email");
+      throw new UserAlreadyExistsException();
     }
 
     String hashedPassword = passwordEncoder.encode(command.rawPassword());
