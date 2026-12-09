@@ -116,9 +116,11 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       Category deleted = Category.reconstitute(UUID.randomUUID(), userId, "Groceries", FlowType.EXPENSE, deletedAt);
       categoryRepository.save(deleted);
 
-      Category found = categoryRepository.findByIdAndUser(deleted.getId(), userId).orElseThrow();
-      assertThat(found.isDeleted()).isTrue();
-      assertThat(found.getDeletedAt()).isCloseTo(deletedAt, within(1, ChronoUnit.MILLIS));
+      assertThat(categoryRepository.findByIdsAndUser(Set.of(deleted.getId()), userId)).singleElement()
+        .satisfies(found -> {
+          assertThat(found.isDeleted()).isTrue();
+          assertThat(found.getDeletedAt()).isCloseTo(deletedAt, within(1, ChronoUnit.MILLIS));
+        });
     }
 
     @Test
@@ -127,8 +129,8 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       UUID userId = insertUser();
       Category category = deletedCategory(userId, "Groceries", FlowType.EXPENSE);
 
-      Category found = categoryRepository.findByIdAndUser(category.getId(), userId).orElseThrow();
-      assertThat(found.isDeleted()).isTrue();
+      assertThat(categoryRepository.findByIdsAndUser(Set.of(category.getId()), userId)).singleElement()
+        .satisfies(found -> assertThat(found.isDeleted()).isTrue());
     }
   }
 
@@ -156,6 +158,15 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       Category category = newCategory(insertUser(), "Groceries", FlowType.EXPENSE);
 
       assertThat(categoryRepository.findByIdAndUser(category.getId(), insertUser())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Should not find deleted category")
+    void shouldNotFindDeletedCategory() {
+      UUID userId = insertUser();
+      Category deleted = deletedCategory(userId, "Groceries", FlowType.EXPENSE);
+
+      assertThat(categoryRepository.findByIdAndUser(deleted.getId(), userId)).isEmpty();
     }
   }
 

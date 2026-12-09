@@ -69,7 +69,7 @@ public class CategoryService
   @Override
   @Transactional
   public void update(UpdateCategoryCommand command) {
-    Category category = categoryRepository.findByIdAndUser(command.id(), command.userId()).filter(c -> !c.isDeleted())
+    Category category = categoryRepository.findByIdAndUser(command.id(), command.userId())
       .orElseThrow(() -> new CategoryNotFoundException(command.id()));
     // Same name: skip the check, otherwise the category would collide with itself.
     if (!command.name().equals(category.getName())) {
@@ -84,10 +84,8 @@ public class CategoryService
   public void deleteById(UUID id, UUID userId) {
     Category category = categoryRepository.findByIdAndUser(id, userId)
       .orElseThrow(() -> new CategoryNotFoundException(id));
-    if (!category.isDeleted()) {
-      category.delete();
-      categoryRepository.save(category);
-    }
+    category.delete();
+    categoryRepository.save(category);
   }
 
   private void validateNameIsAvailable(String name, FlowType flowType, UUID userId) {

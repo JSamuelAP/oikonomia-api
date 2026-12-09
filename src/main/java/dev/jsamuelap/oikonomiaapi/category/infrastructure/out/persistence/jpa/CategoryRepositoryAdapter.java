@@ -50,7 +50,7 @@ public class CategoryRepositoryAdapter implements CategoryRepositoryPort {
 
   @Override
   public Optional<Category> findByIdAndUser(UUID id, UUID userId) {
-    return jpaRepository.findByIdAndUserId(id, userId).map(mapper::toDomain);
+    return jpaRepository.findByIdAndUserIdAndDeletedAtIsNull(id, userId).map(mapper::toDomain);
   }
 
   private CategoryJpaEntity updateEntity(CategoryJpaEntity entity, Category category) {
