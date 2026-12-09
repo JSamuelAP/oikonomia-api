@@ -52,6 +52,15 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
     }
 
     @Test
+    @DisplayName("Should expose WWW-Authenticate when request comes from an allowed origin")
+    void shouldExposeWwwAuthenticateWhenRequestComesFromAllowedOrigin() {
+      client.get().uri("/api/v1/users/me").header(HttpHeaders.ORIGIN, ORIGIN).exchange().expectStatus().isUnauthorized()
+        .expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer").expectHeader()
+        .value(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS,
+          exposed -> assertThat(exposed).contains(HttpHeaders.WWW_AUTHENTICATE));
+    }
+
+    @Test
     @DisplayName("Should accept valid access token")
     void shouldAcceptValidAccessToken() {
       Session session = openSession("sam@example.com");

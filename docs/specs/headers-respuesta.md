@@ -9,7 +9,7 @@ Un front en otro origen no puede leer el `Location` de los `201`, no recibe el c
 
 ## Alcance
 
-- Exponer `Location` y `RateLimit-Reset` en CORS (`Access-Control-Expose-Headers`).
+- Exponer `Location`, `WWW-Authenticate` y `RateLimit-Reset` en CORS (`Access-Control-Expose-Headers`).
 - `WWW-Authenticate: Bearer` en todas las respuestas `401`.
 - Header `RateLimit-Reset` en las respuestas de rutas con rate limit.
 - Documentar `RateLimit-Reset` y `WWW-Authenticate` en OpenAPI, junto a `RateLimit-Limit` y `RateLimit-Remaining`.
@@ -38,6 +38,8 @@ Un front en otro origen no puede leer el `Location` de los `201`, no recibe el c
 - [x] Cuando una ruta con rate limit recibe una petición desde un origen permitido, entonces
       `Access-Control-Expose-Headers` incluye `RateLimit-Reset`, además de los ya expuestos.
 - [x] Sin token, o con un token inválido, una ruta protegida responde `401` con `WWW-Authenticate: Bearer`.
+- [x] Cuando una ruta protegida responde `401` a una petición desde un origen permitido, entonces
+      `Access-Control-Expose-Headers` incluye `WWW-Authenticate`.
 - [x] Un login con credenciales incorrectas y un refresh con token inválido responden `401` con
       `WWW-Authenticate: Bearer`.
 - [x] Dada una ruta con rate limit, cuando la petición se acepta, entonces la respuesta incluye `RateLimit-Reset`
@@ -59,6 +61,6 @@ Sin endpoints nuevos.
 
 | Header                          | Dónde                              | Valor                                   |
 |---------------------------------|------------------------------------|-----------------------------------------|
-| `Access-Control-Expose-Headers` | Respuestas CORS de `/api/**`       | Añade `Location` y `RateLimit-Reset`    |
+| `Access-Control-Expose-Headers` | Respuestas CORS de `/api/**`       | Añade `Location`, `WWW-Authenticate` y `RateLimit-Reset` |
 | `WWW-Authenticate`              | Toda respuesta `401`               | `Bearer`                                |
 | `RateLimit-Reset`               | Respuestas de rutas con rate limit | Segundos hasta el bucket lleno (entero) |
