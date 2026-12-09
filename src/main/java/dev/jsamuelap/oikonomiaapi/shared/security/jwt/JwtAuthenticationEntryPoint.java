@@ -2,9 +2,11 @@ package dev.jsamuelap.oikonomiaapi.shared.security.jwt;
 
 import java.io.IOException;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.http.server.ServletServerHttpResponse;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
@@ -27,7 +29,8 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
     problem.setTitle("Error de autorización");
 
     response.setStatus(HttpStatus.UNAUTHORIZED.value());
+    response.setHeader(HttpHeaders.WWW_AUTHENTICATE, AuthChallenge.BEARER);
     response.setContentType("application/problem+json");
-    converter.write(problem, null, new org.springframework.http.server.ServletServerHttpResponse(response));
+    converter.write(problem, null, new ServletServerHttpResponse(response));
   }
 }

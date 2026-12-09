@@ -7,6 +7,7 @@ import java.util.Objects;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 
 import dev.jsamuelap.oikonomiaapi.shared.security.ratelimit.RateLimitProperties;
 
@@ -28,11 +29,14 @@ public class OpenApiErrorsConfig {
 
   private static final String PROBLEM_JSON = "application/problem+json";
   private static final String SCHEMA_NAME = "ProblemDetail";
+  private static final String UNAUTHORIZED_CODE = "401";
 
   @Bean
   public OpenApiCustomizer problemDetailCustomizer(RateLimitProperties rateLimit) {
     return openApi -> {
       registerSchema(openApi);
+      openApi.getComponents().addHeaders(HttpHeaders.WWW_AUTHENTICATE, new Header()
+        .description("Esquema de autenticación que la API espera: siempre `Bearer`.").schema(new StringSchema()));
       if (rateLimit.enabled()) {
         registerRateLimitHeaders(openApi);
         appendRateLimitDescription(openApi, rateLimit);
@@ -71,6 +75,9 @@ public class OpenApiErrorsConfig {
     }
 
     responses.forEach((code, response) -> {
+      if (UNAUTHORIZED_CODE.equals(code)) {
+        addHeaderRef(response, HttpHeaders.WWW_AUTHENTICATE);
+      }
       boolean isError = code.startsWith("4") || code.startsWith("5");
       if (isError && !documentsProblemJson(response)) {
         response.setContent(problemContent());

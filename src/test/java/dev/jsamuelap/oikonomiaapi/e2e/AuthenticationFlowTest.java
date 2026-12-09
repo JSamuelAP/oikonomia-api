@@ -3,6 +3,7 @@ package dev.jsamuelap.oikonomiaapi.e2e;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
@@ -12,17 +13,22 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.JwtCookies;
+import dev.jsamuelap.oikonomiaapi.shared.security.jwt.JwtService;
 import dev.jsamuelap.oikonomiaapi.support.ApiFlowTestSupport;
 import dev.jsamuelap.oikonomiaapi.user.infrastructure.in.rest.LoginResponse;
 
 @DisplayName("Authentication flow E2E tests")
 public class AuthenticationFlowTest extends ApiFlowTestSupport {
+  @Autowired
+  private JwtService jwtService;
+
   private record Session(String accessToken, String refreshToken) {
   }
 
@@ -41,7 +47,8 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
     @DisplayName("Should reject protected route without token")
     void shouldRejectProtectedRouteWithoutToken() {
       client.get().uri("/api/v1/users/me").exchange().expectStatus().isUnauthorized().expectHeader()
-        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+        .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON).expectHeader()
+        .valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @Test
@@ -59,7 +66,7 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
       Session session = openSession("sam@example.com");
 
       client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + session.refreshToken())
-        .exchange().expectStatus().isUnauthorized();
+        .exchange().expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @Test
@@ -70,7 +77,25 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
       String tampered = parts[0] + "." + parts[1] + "A".repeat(43);
 
       client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + tampered).exchange()
-        .expectStatus().isUnauthorized();
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+    }
+
+    @Test
+    @DisplayName("Should reject expired token")
+    void shouldRejectExpiredToken() {
+      String expired = jwtService.generate(UUID.randomUUID().toString(),
+        Map.of("email", "sam@example.com", "type", "access"), Duration.ofMinutes(-1));
+
+      client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + expired).exchange()
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+    }
+
+    @ParameterizedTest
+    @DisplayName("Should challenge with Bearer when Authorization header is malformed")
+    @ValueSource(strings = {"Basic dXNlcjpwYXNz", "Bearer", "abc"})
+    void shouldChallengeWithBearerWhenAuthorizationHeaderIsMalformed(String authorization) {
+      client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, authorization).exchange().expectStatus()
+        .isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @ParameterizedTest
@@ -78,7 +103,7 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
     @ValueSource(strings = {"not-a-jwt", "a.b.c"})
     void shouldRejectMalformedToken(String token) {
       client.get().uri("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange()
-        .expectStatus().isUnauthorized();
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
   }
 
@@ -130,6 +155,16 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
       String unknownEmail = failedLoginBody("nobody@example.com", PASSWORD);
 
       assertThat(wrongPassword).isEqualTo(unknownEmail);
+    }
+
+    @Test
+    @DisplayName("Should challenge with Bearer when credentials are wrong")
+    void shouldChallengeWithBearerWhenCredentialsAreWrong() {
+      signup("sam@example.com");
+
+      client.post().uri("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+        .body(Map.of("email", "sam@example.com", "password", "Wrong123#")).exchange().expectStatus().isUnauthorized()
+        .expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @Test
@@ -218,7 +253,7 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
     @DisplayName("Should reject unknown refresh token")
     void shouldRejectUnknownRefreshToken() {
       client.post().uri("/api/v1/auth/refresh").header(HttpHeaders.COOKIE, cookieHeader("garbage")).exchange()
-        .expectStatus().isUnauthorized();
+        .expectStatus().isUnauthorized().expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
     }
 
     @Test
@@ -293,6 +328,14 @@ public class AuthenticationFlowTest extends ApiFlowTestSupport {
       client.get().uri("/api-docs").exchange().expectStatus().isOk().expectBody()
         .jsonPath("$.paths['/api/v1/auth/login']").exists().jsonPath("$.components.securitySchemes.bearerAuth").exists()
         .jsonPath("$.paths['/api/v1/auth/login'].post.responses['401'].content['application/problem+json']").exists();
+    }
+
+    @Test
+    @DisplayName("Should document WWW-Authenticate in unauthorized responses")
+    void shouldDocumentWwwAuthenticateInUnauthorizedResponses() {
+      client.get().uri("/api-docs").exchange().expectStatus().isOk().expectBody()
+        .jsonPath("$.paths['/api/v1/auth/login'].post.responses['401'].headers['WWW-Authenticate']").exists()
+        .jsonPath("$.paths['/api/v1/users/me'].get.responses['401'].headers['WWW-Authenticate']").exists();
     }
 
     @Test

@@ -37,15 +37,15 @@ Un front en otro origen no puede leer el `Location` de los `201`, no recibe el c
       `Access-Control-Expose-Headers` incluye `Location`.
 - [ ] Cuando una ruta con rate limit recibe una petición desde un origen permitido, entonces
       `Access-Control-Expose-Headers` incluye `RateLimit-Reset`, además de los ya expuestos.
-- [ ] Sin token, o con un token inválido, una ruta protegida responde `401` con `WWW-Authenticate: Bearer`.
-- [ ] Un login con credenciales incorrectas y un refresh con token inválido responden `401` con
+- [x] Sin token, o con un token inválido, una ruta protegida responde `401` con `WWW-Authenticate: Bearer`.
+- [x] Un login con credenciales incorrectas y un refresh con token inválido responden `401` con
       `WWW-Authenticate: Bearer`.
 - [ ] Dada una ruta con rate limit, cuando la petición se acepta, entonces la respuesta incluye `RateLimit-Reset`
       con un entero positivo.
 - [ ] Cuando se agota el bucket, entonces el `429` incluye `RateLimit-Reset` mayor o igual que `Retry-After`.
 - [ ] Un preflight `OPTIONS` no incluye `RateLimit-Reset`.
-- [ ] La especificación OpenAPI documenta `RateLimit-Reset` donde ya documenta `RateLimit-Limit`, y
-      `WWW-Authenticate` en las respuestas `401`.
+- [ ] La especificación OpenAPI documenta `RateLimit-Reset` donde ya documenta `RateLimit-Limit`.
+- [x] La especificación OpenAPI documenta `WWW-Authenticate` en las respuestas `401`.
 - [x] La especificación OpenAPI documenta `Location` en el `201` de crear categoría, presupuesto y transacción.
 
 ## Contrato
