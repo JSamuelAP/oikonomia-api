@@ -5,17 +5,22 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
+import dev.jsamuelap.oikonomiaapi.budget.domain.exception.MonthlyBudgetAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.budget.domain.model.MonthlyBudget;
 import dev.jsamuelap.oikonomiaapi.budget.domain.port.out.MonthlyBudgetDetail;
 import dev.jsamuelap.oikonomiaapi.budget.domain.port.out.MonthlyBudgetRepositoryPort;
+import dev.jsamuelap.oikonomiaapi.shared.persistence.ConstraintViolations;
 
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
 public class MonthlyBudgetRepositoryAdapter implements MonthlyBudgetRepositoryPort {
+  private static final String UNIQUE_ACTIVE_INDEX = "idx_monthly_budgets_unique_active";
+
   private final MonthlyBudgetJpaRepository jpaRepository;
   private final MonthlyBudgetPersistenceMapper mapper;
 
@@ -46,8 +51,15 @@ public class MonthlyBudgetRepositoryAdapter implements MonthlyBudgetRepositoryPo
   public MonthlyBudget save(MonthlyBudget budget) {
     MonthlyBudgetJpaEntity entity = jpaRepository.findById(budget.getId())
       .map(existing -> updateEntity(existing, budget)).orElseGet(() -> mapper.toEntity(budget));
-    MonthlyBudgetJpaEntity saved = jpaRepository.save(entity);
-    return mapper.toDomain(saved);
+    try {
+      // Flush here: a concurrent duplicate must fail here, not at commit.
+      return mapper.toDomain(jpaRepository.saveAndFlush(entity));
+    } catch (DataIntegrityViolationException ex) {
+      if (ConstraintViolations.isViolationOf(ex, UNIQUE_ACTIVE_INDEX)) {
+        throw new MonthlyBudgetAlreadyExistsException(budget.getMonth(), budget.getYear(), ex);
+      }
+      throw ex;
+    }
   }
 
   private MonthlyBudgetJpaEntity updateEntity(MonthlyBudgetJpaEntity entity, MonthlyBudget budget) {

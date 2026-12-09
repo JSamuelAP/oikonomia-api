@@ -135,6 +135,20 @@ public class CategoryFlowTest extends ApiFlowTestSupport {
     }
   }
 
+  @Nested
+  @DisplayName("Delete category")
+  class Delete {
+    @Test
+    @DisplayName("Should return not found when category is already deleted")
+    void shouldReturnNotFoundWhenCategoryIsAlreadyDeleted() {
+      UUID id = createCategory(token, "Groceries", "EXPENSE");
+      deleteCategory(id);
+
+      client.delete().uri("/api/v1/categories/{id}", id).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange()
+        .expectStatus().isNotFound();
+    }
+  }
+
   private StatusAssertions rename(String accessToken, UUID id, Map<String, String> body) {
     return client.put().uri("/api/v1/categories/{id}", id).header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
       .contentType(MediaType.APPLICATION_JSON).body(body).exchange().expectStatus();

@@ -5,18 +5,23 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
+import dev.jsamuelap.oikonomiaapi.category.domain.exception.CategoryAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.Category;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.FlowType;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CategoryDetail;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.out.CategoryRepositoryPort;
+import dev.jsamuelap.oikonomiaapi.shared.persistence.ConstraintViolations;
 
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
 public class CategoryRepositoryAdapter implements CategoryRepositoryPort {
+  private static final String UNIQUE_ACTIVE_INDEX = "idx_categories_unique_active";
+
   private final CategoryJpaRepository jpaRepository;
   private final CategoryPersistenceMapper mapper;
 
@@ -39,8 +44,15 @@ public class CategoryRepositoryAdapter implements CategoryRepositoryPort {
   public Category save(Category category) {
     CategoryJpaEntity entity = jpaRepository.findById(category.getId())
       .map(existing -> updateEntity(existing, category)).orElseGet(() -> mapper.toEntity(category));
-    CategoryJpaEntity saved = jpaRepository.save(entity);
-    return mapper.toDomain(saved);
+    try {
+      // Flush here: a concurrent duplicate must fail here, not at commit.
+      return mapper.toDomain(jpaRepository.saveAndFlush(entity));
+    } catch (DataIntegrityViolationException ex) {
+      if (ConstraintViolations.isViolationOf(ex, UNIQUE_ACTIVE_INDEX)) {
+        throw new CategoryAlreadyExistsException(category.getName(), category.getFlowType(), ex);
+      }
+      throw ex;
+    }
   }
 
   @Override
@@ -50,7 +62,7 @@ public class CategoryRepositoryAdapter implements CategoryRepositoryPort {
 
   @Override
   public Optional<Category> findByIdAndUser(UUID id, UUID userId) {
-    return jpaRepository.findByIdAndUserId(id, userId).map(mapper::toDomain);
+    return jpaRepository.findByIdAndUserIdAndDeletedAtIsNull(id, userId).map(mapper::toDomain);
   }
 
   private CategoryJpaEntity updateEntity(CategoryJpaEntity entity, Category category) {

@@ -259,20 +259,6 @@ class TransactionServiceTest {
     }
 
     @Test
-    @DisplayName("Should not delete when transaction is already deleted")
-    void shouldNotDeleteWhenTransactionIsAlreadyDeleted() {
-      UUID id = UUID.randomUUID();
-      UUID userId = UUID.randomUUID();
-      Transaction deletedTransaction = Transaction.reconstitute(id, userId, UUID.randomUUID(), BigDecimal.TEN,
-        LocalDate.now(), null, Instant.now());
-      when(transactionRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(deletedTransaction));
-
-      transactionService.deleteById(id, userId);
-
-      verify(transactionRepository, never()).save(any());
-    }
-
-    @Test
     @DisplayName("Should delete transaction")
     void shouldDelete() {
       UUID id = UUID.randomUUID();

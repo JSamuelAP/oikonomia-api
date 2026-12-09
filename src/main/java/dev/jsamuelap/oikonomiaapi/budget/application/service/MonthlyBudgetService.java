@@ -92,6 +92,7 @@ public class MonthlyBudgetService
   }
 
   @Override
+  @Transactional
   public void update(UpdateMonthlyBudgetCommand command) {
     MonthlyBudget budget = monthlyBudgetRepository.findByIdAndUser(command.id(), command.userId())
       .orElseThrow(() -> new MonthlyBudgetNotFoundException(command.id()));
@@ -119,10 +120,8 @@ public class MonthlyBudgetService
   public void deleteById(UUID id, UUID userId) {
     MonthlyBudget budget = monthlyBudgetRepository.findByIdAndUser(id, userId)
       .orElseThrow(() -> new MonthlyBudgetNotFoundException(id));
-    if (!budget.isDeleted()) {
-      budget.delete();
-      monthlyBudgetRepository.save(budget);
-    }
+    budget.delete();
+    monthlyBudgetRepository.save(budget);
   }
 
   @Override

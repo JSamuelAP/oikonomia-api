@@ -282,6 +282,8 @@ Convenciones que sigo:
 - Errores con `ProblemDetail` (RFC 9457).
 - `POST` no devuelve el recurso: responde `201` con la cabecera `Location` (URI relativo) que apunta a él.
 - `PUT` y `DELETE` responden `204`.
+- Crear un duplicado responde `409`, también si dos solicitudes llegan a la vez; leer, modificar o borrar un recurso ya
+  borrado responde `404`.
 - Los `401` incluyen `WWW-Authenticate: Bearer` (RFC 9110).
 - Para clientes en otro origen, CORS expone `Location`, `WWW-Authenticate`, `Retry-After` y las cabeceras
   `RateLimit-*`.
@@ -395,7 +397,7 @@ que use el archivo `.env` y el perfil `dev`.
 - **Operación:** despliegue continuo (CD), observabilidad y monitoreo.
 - **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
 - **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit, la actualización de
-  categorías y la creación de los tres recursos; falta el resto de operaciones.
+  categorías, la creación de los tres recursos y el borrado repetido de los tres; falta el resto de operaciones.
 
 ## Frontend
 

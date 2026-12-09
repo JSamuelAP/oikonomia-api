@@ -12,8 +12,6 @@ import dev.jsamuelap.oikonomiaapi.category.domain.model.FlowType;
 public interface CategoryJpaRepository extends JpaRepository<CategoryJpaEntity, UUID> {
   Optional<CategoryJpaEntity> findByIdAndUserIdAndDeletedAtIsNull(UUID id, UUID userId);
 
-  Optional<CategoryJpaEntity> findByIdAndUserId(UUID id, UUID userId);
-
   List<CategoryJpaEntity> findByUserIdAndDeletedAtIsNull(UUID userId);
 
   List<CategoryJpaEntity> findByIdInAndUserId(Set<UUID> categoryIds, UUID userId);

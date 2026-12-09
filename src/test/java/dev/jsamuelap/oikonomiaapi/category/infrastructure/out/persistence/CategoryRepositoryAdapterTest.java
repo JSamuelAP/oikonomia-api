@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 
+import dev.jsamuelap.oikonomiaapi.category.domain.exception.CategoryAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.Category;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.FlowType;
 import dev.jsamuelap.oikonomiaapi.category.domain.port.in.CategoryDetail;
@@ -84,7 +84,18 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       newCategory(userId, "Groceries", FlowType.EXPENSE);
 
       assertThatThrownBy(() -> newCategory(userId, "Groceries", FlowType.EXPENSE))
-        .isInstanceOf(DataIntegrityViolationException.class);
+        .isInstanceOf(CategoryAlreadyExistsException.class);
+    }
+
+    @Test
+    @DisplayName("Should reject duplicate when saving inside a transaction")
+    void shouldRejectDuplicateWhenSavingInsideTransaction() {
+      UUID userId = insertUser();
+      newCategory(userId, "Groceries", FlowType.EXPENSE);
+
+      assertThatThrownBy(
+        () -> transactionTemplate.executeWithoutResult(status -> newCategory(userId, "Groceries", FlowType.EXPENSE)))
+        .isInstanceOf(CategoryAlreadyExistsException.class);
     }
 
     @Test
@@ -116,9 +127,11 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       Category deleted = Category.reconstitute(UUID.randomUUID(), userId, "Groceries", FlowType.EXPENSE, deletedAt);
       categoryRepository.save(deleted);
 
-      Category found = categoryRepository.findByIdAndUser(deleted.getId(), userId).orElseThrow();
-      assertThat(found.isDeleted()).isTrue();
-      assertThat(found.getDeletedAt()).isCloseTo(deletedAt, within(1, ChronoUnit.MILLIS));
+      assertThat(categoryRepository.findByIdsAndUser(Set.of(deleted.getId()), userId)).singleElement()
+        .satisfies(found -> {
+          assertThat(found.isDeleted()).isTrue();
+          assertThat(found.getDeletedAt()).isCloseTo(deletedAt, within(1, ChronoUnit.MILLIS));
+        });
     }
 
     @Test
@@ -127,8 +140,8 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       UUID userId = insertUser();
       Category category = deletedCategory(userId, "Groceries", FlowType.EXPENSE);
 
-      Category found = categoryRepository.findByIdAndUser(category.getId(), userId).orElseThrow();
-      assertThat(found.isDeleted()).isTrue();
+      assertThat(categoryRepository.findByIdsAndUser(Set.of(category.getId()), userId)).singleElement()
+        .satisfies(found -> assertThat(found.isDeleted()).isTrue());
     }
   }
 
@@ -156,6 +169,15 @@ public class CategoryRepositoryAdapterTest extends IntegrationTestSupport {
       Category category = newCategory(insertUser(), "Groceries", FlowType.EXPENSE);
 
       assertThat(categoryRepository.findByIdAndUser(category.getId(), insertUser())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Should not find deleted category")
+    void shouldNotFindDeletedCategory() {
+      UUID userId = insertUser();
+      Category deleted = deletedCategory(userId, "Groceries", FlowType.EXPENSE);
+
+      assertThat(categoryRepository.findByIdAndUser(deleted.getId(), userId)).isEmpty();
     }
   }
 

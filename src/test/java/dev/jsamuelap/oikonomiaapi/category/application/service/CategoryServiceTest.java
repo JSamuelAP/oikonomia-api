@@ -155,18 +155,6 @@ class CategoryServiceTest {
     }
 
     @Test
-    @DisplayName("Should reject when category is deleted")
-    void shouldRejectWhenCategoryIsDeleted() {
-      Category deleted = Category.reconstitute(id, userId, "Groceries", FlowType.EXPENSE, Instant.now());
-      when(categoryRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(deleted));
-
-      assertThatThrownBy(() -> categoryService.update(new UpdateCategoryCommand(id, userId, "Food")))
-        .isInstanceOf(CategoryNotFoundException.class);
-
-      verify(categoryRepository, never()).save(any());
-    }
-
-    @Test
     @DisplayName("Should reject when name already exists with same flow type")
     void shouldRejectWhenNameAlreadyExists() {
       Category category = Category.reconstitute(id, userId, "Groceries", FlowType.EXPENSE, null);
@@ -219,19 +207,6 @@ class CategoryServiceTest {
 
       assertThatThrownBy(() -> categoryService.deleteById(id, userId)).isInstanceOf(CategoryNotFoundException.class)
         .hasMessageContaining(id.toString());
-
-      verify(categoryRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("Should not delete when category is already deleted")
-    void shouldNotDeleteWhenCategoryIsAlreadyDeleted() {
-      UUID id = UUID.randomUUID();
-      UUID userId = UUID.randomUUID();
-      Category deletedCategory = Category.reconstitute(id, userId, "Groceries", FlowType.EXPENSE, Instant.now());
-      when(categoryRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(deletedCategory));
-
-      categoryService.deleteById(id, userId);
 
       verify(categoryRepository, never()).save(any());
     }
