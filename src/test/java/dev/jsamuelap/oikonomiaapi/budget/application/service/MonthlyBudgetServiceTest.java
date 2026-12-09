@@ -411,20 +411,6 @@ class MonthlyBudgetServiceTest {
     }
 
     @Test
-    @DisplayName("Should not delete when budget is already deleted")
-    void shouldNotDeleteWhenBudgetIsAlreadyDeleted() {
-      UUID id = UUID.randomUUID();
-      UUID userId = UUID.randomUUID();
-      MonthlyBudget deletedBudget = MonthlyBudget.reconstitute(id, userId, UUID.randomUUID(), (short) 9, (short) 2026,
-        BigDecimal.TEN, Instant.now());
-      when(monthlyBudgetRepository.findByIdAndUser(id, userId)).thenReturn(Optional.of(deletedBudget));
-
-      monthlyBudgetService.deleteById(id, userId);
-
-      verify(monthlyBudgetRepository, never()).save(any());
-    }
-
-    @Test
     @DisplayName("Should delete monthly budget")
     void shouldDelete() {
       UUID id = UUID.randomUUID();

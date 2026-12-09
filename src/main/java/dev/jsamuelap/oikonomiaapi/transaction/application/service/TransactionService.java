@@ -108,10 +108,8 @@ public class TransactionService
   public void deleteById(UUID id, UUID userId) {
     Transaction transaction = transactionRepository.findByIdAndUser(id, userId)
       .orElseThrow(() -> new TransactionNotFoundException(id));
-    if (!transaction.isDeleted()) {
-      transaction.delete();
-      transactionRepository.save(transaction);
-    }
+    transaction.delete();
+    transactionRepository.save(transaction);
   }
 
   @Override

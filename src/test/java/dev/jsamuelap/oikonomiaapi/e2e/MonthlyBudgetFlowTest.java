@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 
 import dev.jsamuelap.oikonomiaapi.support.ApiFlowTestSupport;
 
@@ -37,6 +38,24 @@ public class MonthlyBudgetFlowTest extends ApiFlowTestSupport {
         postFromAllowedOrigin(token, "/api/v1/monthly-budgets",
           Map.of("categoryId", categoryId, "month", 1, "year", 2026, "expectedAmount", "500.00")),
         "/api/v1/monthly-budgets/");
+    }
+  }
+
+  @Nested
+  @DisplayName("Delete monthly budget")
+  class Delete {
+    @Test
+    @DisplayName("Should return not found when budget is already deleted")
+    void shouldReturnNotFoundWhenBudgetIsAlreadyDeleted() {
+      UUID categoryId = createCategory(token, "Groceries", "EXPENSE");
+      String path = postFromAllowedOrigin(token, "/api/v1/monthly-budgets",
+        Map.of("categoryId", categoryId, "month", 1, "year", 2026, "expectedAmount", "500.00")).returnResult()
+        .getResponseHeaders().getLocation().getPath();
+
+      client.delete().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange().expectStatus()
+        .isNoContent();
+      client.delete().uri(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + token).exchange().expectStatus()
+        .isNotFound();
     }
   }
 }
