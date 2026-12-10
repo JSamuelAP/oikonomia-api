@@ -83,23 +83,23 @@ variables; los datos van solo en los campos.
 
 ### Criterios de aceptación
 
-- [ ] Sin perfil activo, cada línea de log es un JSON ECS con `@timestamp`, `log.level`, `service.name` y `message`.
-- [ ] Con el perfil `dev`, los logs salen en texto.
-- [ ] Una línea emitida durante una petición incluye `trace.id` y `span.id`.
-- [ ] Dada una petición autenticada, cuando emite logs, entonces todas sus líneas incluyen su `user.id`.
-- [ ] Dada una petición autenticada seguida de una anónima en el mismo hilo, la anónima no incluye `user.id`.
-- [ ] Cuando se reusa un refresh token rotado, entonces queda un WARN `refresh_token.reuse_detected` con el
+- [x] Sin perfil activo, cada línea de log es un JSON ECS con `@timestamp`, `log.level`, `service.name` y `message`.
+- [x] Con el perfil `dev`, los logs salen en texto.
+- [x] Una línea emitida durante una petición incluye `trace.id` y `span.id`.
+- [x] Dada una petición autenticada, cuando emite logs, entonces todas sus líneas incluyen su `user.id`.
+- [x] Dada una petición autenticada seguida de una anónima en el mismo hilo, la anónima no incluye `user.id`.
+- [x] Cuando se reusa un refresh token rotado, entonces queda un WARN `refresh_token.reuse_detected` con el
       `user.id` del dueño.
-- [ ] Cuando falla un login, entonces queda un WARN `user.login.failed` que no contiene ni el email ni la contraseña.
-- [ ] Cuando se registra un email duplicado, entonces queda un WARN `user.register.rejected` sin el email.
-- [ ] Cuando una petición recibe `429`, entonces queda un WARN `rate_limit.exceeded` con su `rate_limit.policy`.
-- [ ] Cuando llega un access token manipulado, entonces queda un WARN `access_token.invalid`; si solo expiró, no hay
+- [x] Cuando falla un login, entonces queda un WARN `user.login.failed` que no contiene ni el email ni la contraseña.
+- [x] Cuando se registra un email duplicado, entonces queda un WARN `user.register.rejected` sin el email.
+- [x] Cuando una petición recibe `429`, entonces queda un WARN `rate_limit.exceeded` con su `rate_limit.policy`.
+- [x] Cuando llega un access token manipulado, entonces queda un WARN `access_token.invalid`; si solo expiró, no hay
       WARN.
-- [ ] Crear, editar o borrar una categoría, una transacción o un presupuesto deja un INFO con su ID.
-- [ ] Ningún evento contiene email, contraseña, token, hash, monto ni descripción.
-- [ ] Con el perfil `dev`, crear un usuario no vuelca el hash de la contraseña en el log.
-- [ ] Hay tests de los eventos de seguridad.
-- [ ] La API no abre ninguna conexión de telemetría.
+- [x] Crear, editar o borrar una categoría, una transacción o un presupuesto deja un INFO con su ID.
+- [x] Ningún evento contiene email, contraseña, token, hash, monto ni descripción.
+- [x] Con el perfil `dev`, crear un usuario no vuelca el hash de la contraseña en el log.
+- [x] Hay tests de los eventos de seguridad.
+- [x] La API no abre ninguna conexión de telemetría.
 
 ## #82 Exportar trazas, métricas y logs con OpenTelemetry
 

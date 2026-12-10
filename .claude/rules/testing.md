@@ -6,7 +6,8 @@ paths:
 # Tests
 
 - Nombre del método: `should<Resultado>When<Condición>`, con un `@DisplayName` legible ("Should ... when ...").
-- Agrupa por operación con clases `@Nested`, cada una con su `@DisplayName`.
+- Agrupa por operación con clases `@Nested` (cada una con su `@DisplayName`) cuando una operación tenga varios
+  tests; si la clase prueba una sola cosa, déjalos sueltos.
 - `verify(mock, never())` usa el matcher más amplio (`verify(repo, never()).save(any())`): prueba que no hubo ninguna llamada.
 - `verify(mock)` usa los argumentos más específicos posibles (`verify(repo).findAllByUser(userId, yearMonth)`).
 - Para revisar el objeto que recibe un mock: `ArgumentCaptor` y
