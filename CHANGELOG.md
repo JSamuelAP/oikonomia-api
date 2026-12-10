@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0](https://github.com/JSamuelAP/oikonomia-api/compare/v1.1.1...v1.2.0) (2026-12-10)
+
+
+### Features
+
+* exponer Location y WWW-Authenticate y añadir RateLimit-Reset en las respuestas ([#75](https://github.com/JSamuelAP/oikonomia-api/issues/75)) ([#78](https://github.com/JSamuelAP/oikonomia-api/issues/78)) ([adbd663](https://github.com/JSamuelAP/oikonomia-api/commit/adbd66381d324adc9f5291cd62413e429750bfb6))
+* permitir renombrar categorías ([#73](https://github.com/JSamuelAP/oikonomia-api/issues/73)) ([9db939e](https://github.com/JSamuelAP/oikonomia-api/commit/9db939e5faeda8cba443bb42904ba09d8b6f76c3))
+
+
+### Bug Fixes
+
+* responder 409 a duplicados concurrentes y 404 al borrar un recurso ya borrado ([#79](https://github.com/JSamuelAP/oikonomia-api/issues/79)) ([1045d26](https://github.com/JSamuelAP/oikonomia-api/commit/1045d26ff5bc71b25e0195de2b62ecb9a91d4bce))
+* responder con el status correcto a los errores de Spring y registrar los inesperados ([#80](https://github.com/JSamuelAP/oikonomia-api/issues/80)) ([9db8426](https://github.com/JSamuelAP/oikonomia-api/commit/9db84268e3f0847934da6e8b006ac1dac9325d55))
+
 ## [1.1.1](https://github.com/JSamuelAP/oikonomia-api/compare/v1.1.0...v1.1.1) (2026-12-07)
 
 
