@@ -31,9 +31,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping(CategoryController.BASE_PATH)
+@Slf4j
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Categories", description = "Category management endpoints")
@@ -78,6 +80,8 @@ public class CategoryController {
       required = true) @Valid @RequestBody CreateCategoryRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID categoryId = createCategoryUseCase.createCategory(mapper.toCommand(request, principal.userId()));
+    log.atInfo().addKeyValue("event.action", "category.created").addKeyValue("category.id", categoryId)
+      .log("Categoría creada");
     return ResponseEntity.created(URI.create(BASE_PATH + "/" + categoryId)).build();
   }
 
@@ -91,6 +95,8 @@ public class CategoryController {
       required = true) @Valid @RequestBody UpdateCategoryRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     updateCategoryUseCase.update(mapper.toCommand(request, id, principal.userId()));
+    log.atInfo().addKeyValue("event.action", "category.updated").addKeyValue("category.id", id)
+      .log("Categoría actualizada");
     return ResponseEntity.noContent().build();
   }
 
@@ -100,6 +106,8 @@ public class CategoryController {
   public ResponseEntity<Void> delete(@Parameter(description = "Category ID", required = true) @PathVariable UUID id,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     deleteCategoryUseCase.deleteById(id, principal.userId());
+    log.atInfo().addKeyValue("event.action", "category.deleted").addKeyValue("category.id", id)
+      .log("Categoría eliminada");
     return ResponseEntity.noContent().build();
   }
 }

@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.jsamuelap.oikonomiaapi.shared.domain.exception.AuthenticationException;
+import dev.jsamuelap.oikonomiaapi.shared.logging.UserIdMdc;
 import dev.jsamuelap.oikonomiaapi.shared.security.config.SecurityProperties;
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.AuthenticatedPrincipal;
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.JwtCookies;
+import dev.jsamuelap.oikonomiaapi.user.domain.exception.UserAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.user.domain.port.in.AuthenticateUserUseCase;
 import dev.jsamuelap.oikonomiaapi.user.domain.port.in.AuthenticationResult;
 import dev.jsamuelap.oikonomiaapi.user.domain.port.in.LogoutUseCase;
@@ -31,13 +33,17 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Slf4j
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Authentication", description = "User authentication endpoints")
 public class AuthController {
+  private static final String EVENT_ACTION = "event.action";
+
   private final RegisterUserUseCase registerUserUseCase;
   private final AuthenticateUserUseCase authenticateUserUseCase;
   private final RefreshTokenUseCase refreshTokenUseCase;
@@ -55,7 +61,15 @@ public class AuthController {
   @SecurityRequirements
   public ResponseEntity<RegisterUserResponse> signup(@Parameter(description = "User account registration request",
     required = true) @Valid @RequestBody final RegisterUserRequest request) {
-    UUID userId = registerUserUseCase.registerUser(mapper.toCommand(request));
+    UUID userId;
+    try {
+      userId = registerUserUseCase.registerUser(mapper.toCommand(request));
+    } catch (UserAlreadyExistsException ex) {
+      log.atWarn().addKeyValue(EVENT_ACTION, "user.register.rejected").addKeyValue("event.reason", "duplicate")
+        .log("Registro rechazado");
+      throw ex;
+    }
+    UserIdMdc.with(userId, () -> log.atInfo().addKeyValue(EVENT_ACTION, "user.registered").log("Usuario registrado"));
     return ResponseEntity.status(HttpStatus.CREATED).body(new RegisterUserResponse(userId));
   }
 
@@ -70,6 +84,7 @@ public class AuthController {
   public ResponseEntity<LoginResponse> login(@Parameter(description = "User login credentials",
     required = true) @Valid @RequestBody final AuthenticateUserRequest request) {
     AuthenticationResult result = authenticateUserUseCase.authenticate(mapper.toCommand(request));
+    UserIdMdc.with(result.userId(), () -> log.atInfo().addKeyValue(EVENT_ACTION, "user.login").log("Login correcto"));
 
     ResponseCookie cookie = buildRefreshCookie(result.refreshToken(), tokenGenerator.refreshTokenTtl().toSeconds());
 
@@ -103,6 +118,7 @@ public class AuthController {
   public ResponseEntity<Void> logout(
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     logoutUseCase.logout(principal.userId());
+    log.atInfo().addKeyValue(EVENT_ACTION, "user.logout").log("Sesión cerrada");
 
     ResponseCookie expiredCookie = buildRefreshCookie("", 0);
 

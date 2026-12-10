@@ -21,6 +21,7 @@ explico qué decidí y por qué.
 - [Modelo de datos](#modelo-de-datos)
 - [Seguridad](#seguridad)
 - [API](#api)
+- [Observabilidad](#observabilidad)
 - [Pruebas](#pruebas)
 - [Calidad y CI/CD](#calidad-y-cicd)
 - [Desarrollo con agentes](#desarrollo-con-agentes)
@@ -238,6 +239,11 @@ sequenceDiagram
 - Los preflight `OPTIONS` de CORS no consumen tokens.
 - Solo limito las rutas bajo `/api/**`: Swagger y actuator quedan fuera.
 
+### Logs
+
+- Los logs no muestran datos sensibles: ni emails, ni contraseñas, ni tokens, ni montos.
+- Ignoro las cabeceras `traceparent` y `b3` del cliente, para que no pueda elegir el `trace.id` de sus peticiones.
+
 Para reportar una vulnerabilidad, consulta la [política de seguridad](SECURITY.md). El repositorio acepta reportes
 privados de vulnerabilidades.
 
@@ -291,6 +297,18 @@ Convenciones que sigo:
 - Para clientes en otro origen, CORS expone `Location`, `WWW-Authenticate`, `Retry-After` y las cabeceras
   `RateLimit-*`.
 
+## Observabilidad
+
+La API escribe sus logs en stdout como JSON en formato ECS; con el perfil `dev` salen en texto. Las líneas de una
+petición comparten `trace.id` y llevan su `span.id` y, si hay sesión, el `user.id`, así puedo seguirla de principio a
+fin.
+
+Registro las operaciones de escritura y los sucesos de autenticación y abuso, marcados con `event.action` para poder
+filtrarlos.
+
+Todavía no exporto trazas, métricas ni logs a ningún servicio. El alcance completo está en la
+[spec de observabilidad](docs/specs/observabilidad.md).
+
 ## Pruebas
 
 Más de 500 pruebas:
@@ -300,7 +318,7 @@ Más de 500 pruebas:
 | Unitarias de dominio   | JUnit 5, AssertJ                    | Invariantes de los modelos de dominio y reglas compartidas (dinero, periodos, JWT, rate limit).                                 |
 | Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
 | Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
-| Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`), el manejo de errores (`ErrorHandlingFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
+| Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`), el manejo de errores (`ErrorHandlingFlowTest`), los logs (`LoggingFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
 | Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
 Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
@@ -397,7 +415,7 @@ que use el archivo `.env` y el perfil `dev`.
   cierra todas), un rate limit distribuido (hoy los buckets viven en memoria: son por instancia y se reinician con la
   aplicación) y obtener la IP real del cliente detrás de un proxy (hoy uso la IP de la conexión, así que detrás de un
   proxy todos los clientes compartirían el mismo límite).
-- **Operación:** despliegue continuo (CD), observabilidad y monitoreo.
+- **Operación:** despliegue continuo (CD); exportar trazas, métricas y logs, con dashboards y alertas.
 - **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
 - **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit, la actualización de
   categorías, la creación de los tres recursos y el borrado repetido de los tres; falta el resto de operaciones.

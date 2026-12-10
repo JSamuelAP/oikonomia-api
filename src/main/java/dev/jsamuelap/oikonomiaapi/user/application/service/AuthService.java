@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.jsamuelap.oikonomiaapi.shared.domain.exception.AuthenticationException;
+import dev.jsamuelap.oikonomiaapi.shared.logging.UserIdMdc;
 import dev.jsamuelap.oikonomiaapi.user.domain.exception.UserAlreadyExistsException;
 import dev.jsamuelap.oikonomiaapi.user.domain.model.RefreshToken;
 import dev.jsamuelap.oikonomiaapi.user.domain.model.User;
@@ -25,10 +26,14 @@ import dev.jsamuelap.oikonomiaapi.user.domain.port.out.TokenHasherPort;
 import dev.jsamuelap.oikonomiaapi.user.domain.port.out.UserRepositoryPort;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase, RefreshTokenUseCase, LogoutUseCase {
+  private static final String EVENT_ACTION = "event.action";
+
   private final UserRepositoryPort userRepository;
   private final PasswordEncoderPort passwordEncoder;
   private final TokenGeneratorPort tokenGenerator;
@@ -63,6 +68,8 @@ public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase
     boolean passwordMatches = passwordEncoder.matches(command.rawPassword(), hashToCheck);
 
     if (foundUser.isEmpty() || !passwordMatches) {
+      UserIdMdc.with(foundUser.map(User::getId).orElse(null),
+        () -> log.atWarn().addKeyValue(EVENT_ACTION, "user.login.failed").log("Login fallido"));
       throw new AuthenticationException(INVALID_CREDENTIALS_MESSAGE);
     }
 
@@ -72,7 +79,7 @@ public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase
     String rawRefreshToken = tokenGenerator.generateRefreshToken(user.getId());
     persistRefreshToken(user.getId(), rawRefreshToken);
 
-    return new AuthenticationResult(accessToken, rawRefreshToken);
+    return new AuthenticationResult(user.getId(), accessToken, rawRefreshToken);
   }
 
   @Override
@@ -80,17 +87,24 @@ public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase
   public AuthenticationResult refresh(String rawRefreshToken) {
     String presentedHash = tokenHasher.hash(rawRefreshToken);
 
-    RefreshToken storedToken = refreshTokenRepository.findByTokenHash(presentedHash)
-      .orElseThrow(() -> new AuthenticationException(INVALID_REFRESH_TOKEN_MESSAGE));
+    RefreshToken storedToken = refreshTokenRepository.findByTokenHash(presentedHash).orElseThrow(() -> {
+      logRejectedRefreshToken("unknown");
+      return new AuthenticationException(INVALID_REFRESH_TOKEN_MESSAGE);
+    });
 
     if (storedToken.isRevoked()) {
       // Alguien está reusando un token que ya fue rotado o expirado, significa que
       // fue robado
+      // Antes de revocar: si la revocación falla, el reuso queda registrado
+      // igualmente
+      UserIdMdc.with(storedToken.getUserId(),
+        () -> log.atWarn().addKeyValue(EVENT_ACTION, "refresh_token.reuse_detected").log("Reuso de refresh token"));
       refreshTokenRepository.revokeAllByUserId(storedToken.getUserId());
       throw new AuthenticationException(INVALID_REFRESH_TOKEN_MESSAGE);
     }
 
     if (storedToken.isExpired()) {
+      logRejectedRefreshToken("expired");
       throw new AuthenticationException(INVALID_REFRESH_TOKEN_MESSAGE);
     }
 
@@ -110,13 +124,18 @@ public class AuthService implements RegisterUserUseCase, AuthenticateUserUseCase
 
     String newAccessToken = tokenGenerator.generateAccessToken(user.getId(), user.getEmail());
 
-    return new AuthenticationResult(newAccessToken, newRawRefreshToken);
+    return new AuthenticationResult(user.getId(), newAccessToken, newRawRefreshToken);
   }
 
   @Override
   @Transactional
   public void logout(UUID userId) {
     refreshTokenRepository.revokeAllByUserId(userId);
+  }
+
+  private static void logRejectedRefreshToken(String reason) {
+    log.atWarn().addKeyValue(EVENT_ACTION, "refresh_token.rejected").addKeyValue("event.reason", reason)
+      .log("Refresh token rechazado");
   }
 
   private void persistRefreshToken(UUID userId, String rawRefreshToken) {

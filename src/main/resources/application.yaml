@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: oikonomia-api
+    version: '@project.version@'
+
+  main:
+    banner-mode: off
 
   config:
     import: optional:file:./.env[.properties]
@@ -12,6 +16,9 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
 
   jpa:
     hibernate:
@@ -61,6 +68,19 @@ springdoc:
     tags-sorter: alpha
     persist-authorization: true
 
+logging:
+  structured:
+    format:
+      console: ecs
+
 management:
+  tracing:
+    # No hay un servicio de confianza delante: el cliente no elige su trace.id ni fuerza el muestreo
+    propagation:
+      consume: []
+    mdc:
+      trace-id-key: trace.id
+      span-id-key: span.id
   endpoints:
-    enabled-by-default: false
+    access:
+      default: none

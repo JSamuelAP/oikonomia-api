@@ -36,9 +36,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping(TransactionController.BASE_PATH)
+@Slf4j
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Transactions", description = "Transaction management endpoints")
@@ -96,6 +98,8 @@ public class TransactionController {
       required = true) @Valid @RequestBody final CreateTransactionRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID transactionId = createTransactionUseCase.create(mapper.toCommand(request, principal.userId()));
+    log.atInfo().addKeyValue("event.action", "transaction.created").addKeyValue("transaction.id", transactionId)
+      .log("Transacción creada");
     return ResponseEntity.created(URI.create(BASE_PATH + "/" + transactionId)).build();
   }
 
@@ -109,6 +113,8 @@ public class TransactionController {
       required = true) @Valid @RequestBody final UpdateTransactionRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     updateTransactionUseCase.update(mapper.toCommand(request, id, principal.userId()));
+    log.atInfo().addKeyValue("event.action", "transaction.updated").addKeyValue("transaction.id", id)
+      .log("Transacción actualizada");
     return ResponseEntity.noContent().build();
   }
 
@@ -119,6 +125,8 @@ public class TransactionController {
     @Parameter(description = "Transaction ID", required = true) @PathVariable final UUID id,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     deleteTransactionUseCase.deleteById(id, principal.userId());
+    log.atInfo().addKeyValue("event.action", "transaction.deleted").addKeyValue("transaction.id", id)
+      .log("Transacción eliminada");
     return ResponseEntity.noContent().build();
   }
 

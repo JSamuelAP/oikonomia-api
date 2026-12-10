@@ -30,7 +30,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class RateLimitFilter extends OncePerRequestFilter {
   private static final long NANOS_PER_SECOND = 1_000_000_000L;
 
@@ -81,7 +83,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
       filterChain.doFilter(request, response);
       return;
     }
-    reject(response, probe);
+    reject(response, policy, probe);
   }
 
   private Optional<RateLimitPolicy> policyFor(HttpServletRequest request) {
@@ -122,7 +124,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     return Duration.ofNanos(nanos).plusNanos(NANOS_PER_SECOND - 1).toSeconds();
   }
 
-  private void reject(HttpServletResponse response, ConsumptionProbe probe) throws IOException {
+  private void reject(HttpServletResponse response, RateLimitPolicy policy, ConsumptionProbe probe) throws IOException {
+    log.atWarn().addKeyValue("event.action", "rate_limit.exceeded")
+      .addKeyValue("rate_limit.policy", policy.name().toLowerCase(Locale.ROOT)).log("Límite de solicitudes excedido");
     long retryAfterSeconds = ceilSeconds(probe.getNanosToWaitForRefill());
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
       "Demasiadas solicitudes. Intenta de nuevo más tarde.");

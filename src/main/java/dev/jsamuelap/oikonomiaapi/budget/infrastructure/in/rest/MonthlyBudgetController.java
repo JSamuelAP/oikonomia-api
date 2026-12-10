@@ -36,9 +36,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @RestController
 @RequestMapping(MonthlyBudgetController.BASE_PATH)
+@Slf4j
 @RequiredArgsConstructor
 @Validated
 @Tag(name = "Monthly Budgets", description = "Monthly budget management endpoints")
@@ -97,6 +99,8 @@ public class MonthlyBudgetController {
       required = true) @Valid @RequestBody final CreateMonthlyBudgetRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     UUID monthlyBudgetId = createMonthlyBudgetUseCase.create(mapper.toCommand(request, principal.userId()));
+    log.atInfo().addKeyValue("event.action", "budget.created").addKeyValue("budget.id", monthlyBudgetId)
+      .log("Presupuesto creado");
     return ResponseEntity.created(URI.create(BASE_PATH + "/" + monthlyBudgetId)).build();
   }
 
@@ -111,6 +115,8 @@ public class MonthlyBudgetController {
       required = true) @Valid @RequestBody final UpdateMonthlyBudgetRequest request,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     updateMonthlyBudgetUseCase.update(mapper.toCommand(request, id, principal.userId()));
+    log.atInfo().addKeyValue("event.action", "budget.updated").addKeyValue("budget.id", id)
+      .log("Presupuesto actualizado");
     return ResponseEntity.noContent().build();
   }
 
@@ -122,6 +128,8 @@ public class MonthlyBudgetController {
     @Parameter(description = "Monthly budget ID", required = true) @PathVariable final UUID id,
     @Parameter(hidden = true) @AuthenticationPrincipal final AuthenticatedPrincipal principal) {
     deleteMonthlyBudgetUseCase.deleteById(id, principal.userId());
+    log.atInfo().addKeyValue("event.action", "budget.deleted").addKeyValue("budget.id", id)
+      .log("Presupuesto eliminado");
     return ResponseEntity.noContent().build();
   }
 
