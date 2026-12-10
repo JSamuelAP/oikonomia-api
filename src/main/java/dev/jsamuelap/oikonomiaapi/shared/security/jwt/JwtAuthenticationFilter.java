@@ -38,7 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
       return;
     }
 
-    authenticate(header.substring(BEARER_PREFIX.length()));
+    loadPrincipal(header.substring(BEARER_PREFIX.length()));
 
     try {
       filterChain.doFilter(request, response);
@@ -47,7 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
   }
 
-  private void authenticate(String token) {
+  private void loadPrincipal(String token) {
     try {
       Claims claims = jwtService.parse(token);
 
