@@ -148,6 +148,7 @@ flowchart LR
 │   │   │   └── shared/                       Kernel compartido (módulo abierto)
 │   │   └── resources/
 │   │       ├── application.yaml              Configuración base y perfiles
+│   │       ├── messages.properties           Mensajes en español de los errores de Spring
 │   │       └── db/migration/                 Migraciones de Flyway
 │   └── test/java/                            Pruebas (espejo de main)
 ├── AGENTS.md                                 Instrucciones para agentes de código
@@ -279,7 +280,9 @@ Convenciones que sigo:
 
 - Rutas versionadas y anidadas.
 - Recursos con sustantivos, no verbos.
-- Errores con `ProblemDetail` (RFC 9457).
+- Errores con `ProblemDetail` (RFC 9457) y mensajes en español, también los de Spring (`messages.properties`): una ruta
+  inexistente responde `404`, un método no permitido `405`, un formato de respuesta no disponible `406` y un
+  `Content-Type` no soportado `415`.
 - `POST` no devuelve el recurso: responde `201` con la cabecera `Location` (URI relativo) que apunta a él.
 - `PUT` y `DELETE` responden `204`.
 - Crear un duplicado responde `409`, también si dos solicitudes llegan a la vez; leer, modificar o borrar un recurso ya
@@ -297,7 +300,7 @@ Más de 500 pruebas:
 | Unitarias de dominio   | JUnit 5, AssertJ                    | Invariantes de los modelos de dominio y reglas compartidas (dinero, periodos, JWT, rate limit).                                 |
 | Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
 | Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
-| Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
+| Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`), el manejo de errores (`ErrorHandlingFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
 | Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
 Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
