@@ -6,11 +6,16 @@ app:
   security:
     cookie-secure: false
 
+spring:
+  main:
+    banner-mode: console
+
 logging:
+  structured:
+    format:
+      console: ""
   level:
     org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
-    org.springframework.security: DEBUG
 
 springdoc:
   api-docs:

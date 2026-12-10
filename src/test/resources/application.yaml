@@ -1,4 +1,13 @@
 spring:
+  application:
+    name: oikonomia-api
+  main:
+    banner-mode: off
+    log-startup-info: false
+  datasource:
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
   jpa:
     hibernate:
       ddl-auto: validate
@@ -32,6 +41,17 @@ springdoc:
     tags-sorter: alpha
     persist-authorization: true
 
+management:
+  tracing:
+    # No hay un servicio de confianza delante: el cliente no elige su trace.id ni fuerza el muestreo
+    propagation:
+      consume: []
+    mdc:
+      trace-id-key: trace.id
+      span-id-key: span.id
+
 logging:
   level:
+    root: warn
+    dev.jsamuelap.oikonomiaapi: info
     org.springframework.test.context.support.AnnotationConfigContextLoaderUtils: WARN

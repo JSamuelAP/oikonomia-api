@@ -75,6 +75,11 @@ variables; los datos van solo en los campos.
 - Un token expirado es lo normal en una sesión inactiva: va en DEBUG para no inundar los WARN.
 - `user.login.failed` con un email inexistente no lleva `user.id` ni el email.
 - Los logs de los `500` en `GlobalExceptionHandler` pasan a JSON sin cambiar su contenido.
+- Los errores de PostgreSQL se registran sin su `Detail` (`logServerErrorDetail=false`): repite valores como el email
+  o el nombre de la categoría.
+- Boot no crea su usuario por defecto: imprimía una contraseña generada al arrancar.
+- Las cabeceras `traceparent` y `b3` del cliente se ignoran (`management.tracing.propagation.consume: []`): si no,
+  elegiría su `trace.id`. Si un gateway propio llega a propagar trazas, se vuelve a activar.
 
 ### Criterios de aceptación
 
