@@ -64,7 +64,8 @@ public class CategoryFlowTest extends ApiFlowTestSupport {
       createCategory(token, "Comida", "EXPENSE");
       UUID id = createCategory(token, "Groceries", "EXPENSE");
 
-      rename(token, id, Map.of("name", "Comida")).isEqualTo(HttpStatus.CONFLICT);
+      rename(token, id, Map.of("name", "Comida")).isEqualTo(HttpStatus.CONFLICT).expectBody().jsonPath("$.title")
+        .isEqualTo("Conflicto");
     }
 
     @Test

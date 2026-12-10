@@ -89,7 +89,7 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(ConflictException.class)
   public ProblemDetail handleConflictException(ConflictException ex) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
-    problem.setTitle(BAD_REQUEST_TITLE);
+    problem.setTitle("Conflicto");
     return problem;
   }
 
