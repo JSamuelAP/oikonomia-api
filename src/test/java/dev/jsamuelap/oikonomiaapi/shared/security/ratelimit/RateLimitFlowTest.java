@@ -2,13 +2,19 @@ package dev.jsamuelap.oikonomiaapi.shared.security.ratelimit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.logging.logback.StructuredLogEncoder;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,12 +24,20 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.JwtService;
 import dev.jsamuelap.oikonomiaapi.support.IntegrationTestSupport;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.ConsoleAppender;
+import ch.qos.logback.core.encoder.Encoder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
 @TestPropertySource(properties = {"app.rate-limit.enabled=true", "app.rate-limit.login.capacity=2",
   "app.rate-limit.login.refill-tokens=1", "app.rate-limit.login.refill-period=1h", "app.rate-limit.signup.capacity=2",
   "app.rate-limit.signup.refill-tokens=1", "app.rate-limit.signup.refill-period=1h",
   "app.rate-limit.refresh.capacity=2", "app.rate-limit.refresh.refill-tokens=1",
   "app.rate-limit.refresh.refill-period=1h", "app.rate-limit.api.capacity=2", "app.rate-limit.api.refill-tokens=1",
   "app.rate-limit.api.refill-period=1h"})
+@ExtendWith(OutputCaptureExtension.class)
 @DisplayName("Rate limit flow")
 public class RateLimitFlowTest extends IntegrationTestSupport {
   private static final String ORIGIN = "http://localhost:4200";
@@ -86,6 +100,38 @@ public class RateLimitFlowTest extends IntegrationTestSupport {
     me(userA).expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
 
     me(userB).expectStatus().isOk();
+  }
+
+  @Test
+  @DisplayName("Should log the policy and the user when a request is rate limited")
+  void shouldLogPolicyAndUserWhenRequestIsRateLimited(CapturedOutput output) {
+    UUID userId = insertUser();
+    String accessToken = accessTokenOf(userId);
+    me(accessToken).expectStatus().isOk();
+    me(accessToken).expectStatus().isOk();
+
+    // ECS solo para esta petición: Logback se configura una sola vez por JVM
+    Logger root = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+    ConsoleAppender<ILoggingEvent> console = (ConsoleAppender<ILoggingEvent>) root.getAppender("CONSOLE");
+    Encoder<ILoggingEvent> textEncoder = console.getEncoder();
+    StructuredLogEncoder ecs = new StructuredLogEncoder();
+    ecs.setContext(root.getLoggerContext());
+    ecs.setFormat("ecs");
+    ecs.setCharset(StandardCharsets.UTF_8);
+    ecs.start();
+    console.setEncoder(ecs);
+    try {
+      me(accessToken).expectStatus().isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+    } finally {
+      console.setEncoder(textEncoder);
+    }
+
+    ObjectMapper json = new ObjectMapper();
+    JsonNode exceeded = output.getOut().lines().filter(line -> line.startsWith("{")).map(json::readTree)
+      .filter(line -> "rate_limit.exceeded".equals(line.path("event").path("action").asString(""))).findFirst()
+      .orElseThrow();
+    assertThat(exceeded.path("rate_limit").path("policy").asString("")).isEqualTo("api");
+    assertThat(exceeded.path("user").path("id").asString("")).isEqualTo(userId.toString());
   }
 
   private RestTestClient.ResponseSpec attemptLogin() {

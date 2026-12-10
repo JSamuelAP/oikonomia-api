@@ -25,7 +25,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.JwtCookies;
@@ -43,12 +42,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(OutputCaptureExtension.class)
-@TestPropertySource(properties = {"app.rate-limit.enabled=true", "app.rate-limit.login.capacity=100",
-  "app.rate-limit.login.refill-tokens=1", "app.rate-limit.login.refill-period=1h", "app.rate-limit.signup.capacity=100",
-  "app.rate-limit.signup.refill-tokens=1", "app.rate-limit.signup.refill-period=1h",
-  "app.rate-limit.refresh.capacity=100", "app.rate-limit.refresh.refill-tokens=1",
-  "app.rate-limit.refresh.refill-period=1h", "app.rate-limit.api.capacity=20", "app.rate-limit.api.refill-tokens=1",
-  "app.rate-limit.api.refill-period=1h"})
 @DisplayName("Logging flow E2E tests")
 public class LoggingFlowTest extends ApiFlowTestSupport {
   private static final String EMAIL = "sam@example.com";
@@ -182,21 +175,6 @@ public class LoggingFlowTest extends ApiFlowTestSupport {
     assertThat(events(output, "access_token.invalid"))
       .extracting(line -> line.path("event").path("reason").asString("")).containsExactly("wrong_type", "invalid");
     assertThat(output.getOut()).doesNotContain(refreshType);
-  }
-
-  @Test
-  @DisplayName("Should log the policy and the user when a request is rate limited")
-  void shouldLogPolicyAndUserWhenRequestIsRateLimited(CapturedOutput output) {
-    String accessToken = signupAndLogin(EMAIL);
-
-    for (int i = 0; i < 20; i++) {
-      me(accessToken).expectStatus().isOk();
-    }
-    me(accessToken).expectStatus().isEqualTo(429);
-
-    JsonNode exceeded = event(output, "rate_limit.exceeded");
-    assertThat(exceeded.path("rate_limit").path("policy").asString("")).isEqualTo("api");
-    assertThat(exceeded.path("user").path("id").asString("")).isEqualTo(userId(EMAIL));
   }
 
   @Test
