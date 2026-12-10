@@ -22,8 +22,10 @@ import dev.jsamuelap.oikonomiaapi.shared.domain.exception.DomainException;
 import dev.jsamuelap.oikonomiaapi.shared.domain.exception.NotFoundException;
 import dev.jsamuelap.oikonomiaapi.shared.security.jwt.AuthChallenge;
 
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.exc.ValueInstantiationException;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
   public static final String BAD_REQUEST_TITLE = "Solicitud invalida";
@@ -100,6 +102,7 @@ public class GlobalExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   public ProblemDetail handleUnknownException(Exception ex) {
+    log.error("Error inesperado", ex);
     ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
     problem.setTitle("Error del servidor");
     problem.setDetail("Ocurrió un error inesperado");
