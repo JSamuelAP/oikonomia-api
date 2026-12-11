@@ -81,7 +81,8 @@ management:
       trace-id-key: trace.id
       span-id-key: span.id
     sampling:
-      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+      # El Collector decide con tail sampling; bajarlo solo si el suyo no lo hace
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
     export:
       otlp:
         enabled: false
@@ -97,6 +98,14 @@ management:
     resource-attributes:
       "[service.version]": ${spring.application.version:unknown}
       "[deployment.environment.name]": ${DEPLOYMENT_ENVIRONMENT:local}
+  metrics:
+    distribution:
+      # Sin histograma, OTLP solo exporta cuenta, suma y máximo: no hay percentiles
+      percentiles-histogram:
+        "[http.server.requests]": true
+        "[spring.data.repository.invocations]": true
+        "[hikaricp.connections.acquire]": true
+        "[jdbc.query]": true
   observations:
     enable:
       spring.security: false

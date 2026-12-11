@@ -24,7 +24,7 @@ código, los tests ni la documentación.
 - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`: obligatorias, sin valor por defecto.
 - `SERVER_PORT`: opcional, por defecto `8081`.
 - `OTLP_ENDPOINT`, `TRACING_SAMPLING_PROBABILITY`, `DEPLOYMENT_ENVIRONMENT`: opcionales, para la telemetría del perfil
-  `otel`.
+  `otel`. `TRACING_SAMPLING_PROBABILITY` vale `1.0` por defecto: el Collector hace el tail sampling.
 
 ## Flujo de git
 
@@ -63,6 +63,9 @@ Las features nuevas se describen en `docs/specs/` antes de implementarse. Sin sp
 
 - `ModularityTest` ejecuta `ApplicationModules.verify()`: falla si un módulo usa algo de otro fuera de su interfaz
   nombrada o si se crea un ciclo. Arregla la dependencia, no el test.
+- Los dashboards y alertas de `observability/` dependen de nombres de métricas y de campos de log (`event_action`...):
+  si cambias uno, actualiza `observability/` en el mismo PR. Las métricas llegan a Prometheus en milisegundos
+  (`*_milliseconds_*`), no en segundos.
 - Consultas por mes: rango semiabierto `fecha >= inicioDeMes AND fecha < inicioDelMesSiguiente`. Nunca apliques
   funciones (`EXTRACT`, `date_trunc`, `MONTH()`...) sobre `transaction_date`: invalidan el índice
   `(user_id, transaction_date)`.

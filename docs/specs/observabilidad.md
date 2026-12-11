@@ -112,9 +112,9 @@ variables; los datos van solo en los campos.
   puente sueltos), `opentelemetry-logback-appender-1.0` y `datasource-micrometer-spring-boot`.
 - Fuera de `otel`: `management.otlp.metrics.export.enabled: false` y sin endpoints de trazas ni de logs. Si no se
   apaga, el registry OTLP exporta a `localhost` por defecto.
-- **Trazas:** muestreo `parent-based-trace-id-ratio` con `TRACING_SAMPLING_PROBABILITY` (`0.1` por defecto, `1.0` en
-  `dev`). Se mantiene `propagation.consume: []`: el padre nunca viene del cliente y manda la proporción. Desde #83,
-  `1.0` por defecto: el muestreo lo hace el Collector (tail sampling).
+- **Trazas:** muestreo `parent-based-trace-id-ratio` con `TRACING_SAMPLING_PROBABILITY` (`1.0` por defecto desde #83: el
+  muestreo lo hace el Collector con tail sampling, que todo entorno con el perfil `otel` debe tener). Se mantiene
+  `propagation.consume: []`: el padre nunca viene del cliente y manda la proporción.
 - **Logs:** un bean `@Profile("otel")` crea el `OpenTelemetryAppender` y lo añade al logger raíz, con todos los pares
   clave-valor (`event.action`, `event.reason`, `rate_limit.policy` y los IDs) y, del MDC, solo `user.id`. Sin
   `logback-spring.xml`: habría que repetir la elección entre ECS y texto que Boot ya hace. A cambio, lo registrado antes
@@ -222,8 +222,8 @@ variables; los datos van solo en los campos.
 
   | Alerta                             | Condición                                                       | Durante |
   |------------------------------------|-----------------------------------------------------------------|---------|
-  | 5xx                                | 5xx / total de `http.server.requests` > 5 %                     | 5 min   |
-  | Latencia                           | p95 de `http.server.requests` > 1 s                             | 10 min  |
+  | 5xx                                | 5xx / total de `http.server.requests` > 5 %, con ≥ 20 peticiones en 5 min | 5 min   |
+  | Latencia                           | p95 de `http.server.requests` > 1 s, con ≥ 20 peticiones en 5 min         | 10 min  |
   | API sin datos                      | Sin métricas de la API (`noDataState: Alerting`)                | 5 min   |
   | Pool de Hikari                     | Activas / máximo > 90 % o pendientes > 0                        | 5 min   |
   | `refresh_token.reuse_detected`     | Al menos uno en los últimos 5 min                               | Al instante |
@@ -231,7 +231,7 @@ variables; los datos van solo en los campos.
   | Pico de `rate_limit.exceeded`      | Más de 50 en 5 min                                              | Al instante |
 
   Las reglas no definen contact point ni política de notificación: los pone cada entorno.
-- **Receiver `postgresql`** en `otelcol/oikonomia.yaml`: endpoint, usuario y contraseña por variables del Collector
+- **Receiver `postgresql`** en `otelcol/oikonomia.yaml`: endpoint, base de datos, usuario y contraseña por variables del Collector
   (`${env:...}`), y activa las métricas opcionales `postgresql.blks_hit`, `postgresql.blks_read` y
   `postgresql.deadlocks`, que vienen apagadas.
 - **Tail sampling** en `otelcol/oikonomia.yaml` (processor `tail_sampling`, `decision_wait: 10s`). Se conserva una
@@ -243,10 +243,13 @@ variables; los datos van solo en los campos.
 - **API:** `TRACING_SAMPLING_PROBABILITY` pasa a `1.0` por defecto en `application.yaml` y desaparece el ajuste de
   `application-dev.yaml`: la API manda todas las trazas y el Collector decide. Bajar la variable solo tiene sentido en
   un entorno cuyo Collector no haga tail sampling.
-- **Compose:** el servicio `lgtm` monta `observability/grafana/provisioning/` en
-  `/otel-lgtm/grafana/conf/provisioning/` (dashboards y alertas, sin pisar los datasources de la imagen) y los dos
-  YAML del Collector, que añade con `OTELCOL_EXTRA_ARGS` (`--config` repetido; el Collector los combina con el suyo).
-  El receiver usa `DB_USERNAME` y `DB_PASSWORD` de `.env` y se conecta a `postgres:5432`.
+- **Compose:** el servicio `lgtm` monta solo los archivos propios, nunca `provisioning/` entero (taparía los
+  datasources y el provider de la imagen): `dashboards.yaml` en `.../provisioning/dashboards/oikonomia.yaml`, `rules.yaml`
+  en `.../provisioning/alerting/oikonomia-rules.yaml` y la carpeta `dashboards/` en `/otel-lgtm/oikonomia/dashboards`.
+  Los dos YAML del Collector se añaden con `OTELCOL_EXTRA_ARGS` (`--config` repetido, después del de la imagen).
+  Al combinar archivos el Collector **sobrescribe las listas**, así que `lgtm.yaml` repite completas
+  `traces.processors` y `metrics.receivers`. El receiver usa `DB_USERNAME` y `DB_PASSWORD` de `.env` y se conecta a
+  `postgres:5432`; `lgtm` espera a que `postgres` esté sano.
 - README: contrato de datasources, cómo editar un dashboard (editarlo en Grafana, exportar el JSON sin "Export for
   sharing externally", que cambia los UIDs por variables, sustituir el archivo y commitearlo) y el nuevo muestreo.
   `.env.example` y `AGENTS.md`: el nuevo valor por defecto.
@@ -279,7 +282,16 @@ variables; los datos van solo en los campos.
 - **Cardinalidad de los histogramas:** cada combinación de `method`, `uri`, `status`, `outcome` y `exception` suma
   ~70 series de buckets. Las `uri` son plantillas (`/api/v1/categories/{id}`), no rutas concretas, así que el número
   queda acotado.
-- **API sin datos:** si `lgtm` se levanta sin la API, la alerta pasa a `Alerting` tras 5 min. Es lo esperado.
+- **API sin datos:** si `lgtm` se levanta sin la API, la alerta pasa a `Alerting` tras 5 min. Es lo esperado. Mide una
+  métrica de JVM (`jvm.threads.live`) y no `http.server.requests`: las probes de health no entran ahí y sin tráfico no
+  habría serie.
+- **Unidades:** Prometheus recibe los timers en milisegundos (`http_server_requests_milliseconds_bucket`); los
+  umbrales de latencia están en ms. Las métricas de la API llevan `job="oikonomia-api"`; las de PostgreSQL, no.
+- **Recargar:** `lgtm` lee dashboards y alertas al arrancar; para ver un cambio hay que recrearlo
+  (`up -d --force-recreate lgtm`, que borra los datos de desarrollo).
+- **Tráfico mínimo:** las alertas de 5xx y latencia exigen al menos 20 peticiones en 5 min; con menos, un solo error
+  o una petición lenta bastaría para dispararlas. Si genera ruido o silencia de más, se ajusta ese número en
+  `rules.yaml`.
 - **Picos:** los umbrales de `user.login.failed` y `rate_limit.exceeded` son fijos y pensados para el tráfico actual.
   Se revisan si generan ruido.
 - **Contact point:** sin uno configurado, las alertas se ven como `Firing` en Grafana pero no notifican a nadie.
@@ -290,18 +302,18 @@ variables; los datos van solo en los campos.
 
 ### Criterios de aceptación
 
-- [ ] Al levantar `docker compose --profile observability up -d`, los tres dashboards y las alertas aparecen solos en
+- [x] Al levantar `docker compose --profile observability up -d`, los tres dashboards y las alertas aparecen solos en
       Grafana.
-- [ ] Los paneles muestran datos tras usar la API con el perfil `dev,otel`, incluidas las métricas `postgresql.*`.
-- [ ] Un punto del panel de latencia lleva a su traza en Tempo.
-- [ ] Reusar un refresh token dispara la alerta `refresh_token.reuse_detected`.
-- [ ] Una petición que responde `500` siempre tiene su traza en Tempo; de las que responden `2xx` y tardan menos de
+- [x] Los paneles muestran datos tras usar la API con el perfil `dev,otel`, incluidas las métricas `postgresql.*`.
+- [x] Un punto del panel de latencia lleva a su traza en Tempo.
+- [x] Reusar un refresh token dispara la alerta `refresh_token.reuse_detected`.
+- [x] Una petición que responde `500` siempre tiene su traza en Tempo; de las que responden `2xx` y tardan menos de
       1 s se conserva ~10 %.
-- [ ] Sin `TRACING_SAMPLING_PROBABILITY`, la API muestrea al `1.0`, también sin `dev`.
-- [ ] Se exportan como histograma `http.server.requests`, `spring.data.repository.invocations`,
+- [x] Sin `TRACING_SAMPLING_PROBABILITY`, la API muestrea al `1.0`, también sin `dev`.
+- [x] Se exportan como histograma `http.server.requests`, `spring.data.repository.invocations`,
       `hikaricp.connections.acquire` y el timer de JDBC.
-- [ ] El README documenta el contrato de datasources y cómo editar un dashboard.
-- [ ] `./mvnw verify` pasa.
+- [x] El README documenta el contrato de datasources y cómo editar un dashboard.
+- [x] `./mvnw verify` pasa.
 
 ## Contrato
 

@@ -1,0 +1,10 @@
+apiVersion: 1
+
+providers:
+  - name: Oikonomia
+    type: file
+    # Los cambios hechos en la interfaz no se guardan: la fuente de verdad es el JSON del repo
+    allowUiUpdates: false
+    options:
+      path: /otel-lgtm/oikonomia/dashboards
+      foldersFromFilesStructure: false
