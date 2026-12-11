@@ -8,8 +8,8 @@ La API casi no deja rastro: el único log es el de los errores 500 en `GlobalExc
 producción no hay forma de saber si está lenta, si la base de datos es el cuello de botella, si alguien prueba
 credenciales o reusa un refresh token robado.
 
-Esta spec cubre la épica completa. Cada sub-issue se implementa en su propio PR, en orden. Las secciones de #81 y #82
-están al detalle; la de #83 fija su alcance y se detalla en su PR, antes de implementarse.
+Esta spec cubre la épica completa. Cada sub-issue se implementa en su propio PR, en orden. Cuando uno cambia algo de
+uno anterior, la sección anterior lo indica con "desde #N".
 
 ## Reglas comunes
 
@@ -113,7 +113,8 @@ variables; los datos van solo en los campos.
 - Fuera de `otel`: `management.otlp.metrics.export.enabled: false` y sin endpoints de trazas ni de logs. Si no se
   apaga, el registry OTLP exporta a `localhost` por defecto.
 - **Trazas:** muestreo `parent-based-trace-id-ratio` con `TRACING_SAMPLING_PROBABILITY` (`0.1` por defecto, `1.0` en
-  `dev`). Se mantiene `propagation.consume: []`: el padre nunca viene del cliente y manda la proporción.
+  `dev`). Se mantiene `propagation.consume: []`: el padre nunca viene del cliente y manda la proporción. Desde #83,
+  `1.0` por defecto: el muestreo lo hace el Collector (tail sampling).
 - **Logs:** un bean `@Profile("otel")` crea el `OpenTelemetryAppender` y lo añade al logger raíz, con todos los pares
   clave-valor (`event.action`, `event.reason`, `rate_limit.policy` y los IDs) y, del MDC, solo `user.id`. Sin
   `logback-spring.xml`: habría que repetir la elección entre ECS y texto que Boot ya hace. A cambio, lo registrado antes
@@ -142,7 +143,7 @@ variables; los datos van solo en los campos.
 
 ### Fuera de alcance
 
-- Tail sampling para conservar todas las trazas de error: se valora en #83, con la config propia del Collector.
+- Tail sampling para conservar todas las trazas de error: llega en #83, con la config propia del Collector.
 - Dashboards, alertas y el receiver `postgresql` (#83).
 - Autenticación hacia el Collector: si hace falta, `OTEL_EXPORTER_OTLP_HEADERS`, que Boot ya mapea, sin código.
 - OTLP por gRPC.
@@ -153,7 +154,8 @@ variables; los datos van solo en los campos.
 - Sin `otel` no hay `SpanExporter` ni `LogRecordExporter`, y el `OtlpMeterRegistry` no exporta: cero conexiones.
 - El muestreo es head-based: se decide al iniciar la petición, antes de saber si falla. Con `0.1`, ~90 % de los `500`
   no tienen traza en Tempo. El error sigue completo en las métricas (`status=500`) y en los logs, que se exportan
-  siempre, sin muestreo y con su `trace.id`; el enlace del log a la traza puede no encontrar nada.
+  siempre, sin muestreo y con su `trace.id`; el enlace del log a la traza puede no encontrar nada. Desde #83, el tail
+  sampling del Collector conserva todas las trazas con error.
 - Con `dev,otel` la consola sale en texto y los logs exportados llevan los mismos atributos que con ECS.
 - Si el Collector no responde, la API sigue funcionando: los exportadores van en lotes y descartan lo que no pueden
   enviar, avisándolo en el log. stdout no pierde nada.
@@ -168,7 +170,8 @@ variables; los datos van solo en los campos.
 - [x] Sin el perfil `otel`, la API no crea exportadores OTLP de trazas, métricas ni logs.
 - [x] Con `otel`, las trazas, las métricas y los logs llegan a `OTLP_ENDPOINT`.
 - [x] Un log exportado de un evento conserva `event.action` y `user.id` como atributos, también con `dev,otel`.
-- [x] El muestreo es `1.0` con `dev` y `0.1` sin variable; `TRACING_SAMPLING_PROBABILITY` lo cambia.
+- [x] El muestreo es `1.0` con `dev` y `0.1` sin variable; `TRACING_SAMPLING_PROBABILITY` lo cambia. Desde #83,
+      `1.0` también sin variable.
 - [x] Una petición que consulta la base de datos genera un span JDBC hijo del HTTP, sin valores de parámetros.
 - [x] Se exportan métricas de Hikari, repositorios, HTTP y módulos de Modulith.
 - [x] Las trazas, las métricas y los logs llevan `service.name`, `service.version` y `deployment.environment.name`.
@@ -178,15 +181,127 @@ variables; los datos van solo en los campos.
 - [x] Los criterios de #81 se siguen cumpliendo (ECS por defecto, texto en `dev`).
 - [x] `docker compose --profile observability up -d` levanta `lgtm` publicado solo en `127.0.0.1`.
 
-## #83 Dashboards y alertas de Grafana como código
+## #83 Dashboards, alertas y tail sampling como código
 
-Pendiente de detallar en su PR. Alcance acordado:
+### Alcance
 
-- Dashboards provisionados en `observability/grafana/`: API, base de datos, y seguridad y negocio (por
-  `event.action`).
-- Alertas: tasa de 5xx, p95, API sin datos, pool de Hikari saturado, cualquier `refresh_token.reuse_detected` y
-  picos de `user.login.failed` y `rate_limit.exceeded`.
-- Receiver `postgresql` del Collector y contrato de datasources con UIDs fijos `prometheus`, `tempo` y `loki`.
+- Todo vive en `observability/`, junto a las métricas que lo alimentan, para que cambie en el mismo PR:
+
+  ```text
+  observability/
+  ├── grafana/
+  │   ├── dashboards/            # api.json, base-de-datos.json, seguridad-negocio.json
+  │   └── provisioning/
+  │       ├── dashboards.yaml    # provider de tipo file hacia dashboards/
+  │       └── alerting/
+  │           └── rules.yaml
+  └── otelcol/
+      ├── oikonomia.yaml         # receiver postgresql y processor tail_sampling, reutilizables
+      └── lgtm.yaml              # solo desarrollo: los cablea en los pipelines de lgtm
+  ```
+
+- **Contrato de datasources:** los dashboards y las alertas referencian los datasources por UID fijo: `prometheus`,
+  `tempo` y `loki`. Cualquier entorno debe provisionarlos con esos UIDs. `grafana/otel-lgtm` ya los usa, así que en
+  desarrollo no se provisiona ningún datasource.
+- **Histogramas:** `management.metrics.distribution.percentiles-histogram` a `true` para `http.server.requests`,
+  `spring.data.repository.invocations`, `hikaricp.connections.acquire` y el timer de consultas de
+  datasource-micrometer. Buckets fijos (histograma explícito): sirven en cualquier Prometheus sin activar native
+  histograms. Sin ellos, OTLP solo exporta cuenta, suma y máximo, y no hay percentiles.
+- **Exemplars:** sin código. Boot autoconfigura el `ExemplarContextProvider` del registry OTLP a partir del tracer, y el
+  datasource `prometheus` enlaza el `trace_id` del exemplar con `tempo`.
+- **Dashboards (JSON):**
+  1. **API:** peticiones por segundo, tasa de 4xx y de 5xx, y latencia p50/p95/p99 por `uri` (`histogram_quantile`
+     sobre `http.server.requests`), con exemplars. JVM: heap, GC, hilos y CPU.
+  2. **Base de datos:** pool de Hikari (activas, ociosas, pendientes, máximo y tiempo de adquisición), p95 de las
+     consultas JDBC y de `spring.data.repository.invocations` por repositorio y método. Servidor PostgreSQL:
+     conexiones frente a `max_connections`, cache hit (`blks_hit / (blks_hit + blks_read)`), transacciones por segundo
+     (`commits + rollbacks`) y deadlocks.
+  3. **Seguridad y negocio:** eventos por `event.action` desde Loki (`event_action` en Loki, que cambia los puntos por
+     guiones bajos), con paneles propios para los de seguridad y una tabla con los últimos WARN.
+- **Alertas (YAML, Grafana Alerting):**
+
+  | Alerta                             | Condición                                                       | Durante |
+  |------------------------------------|-----------------------------------------------------------------|---------|
+  | 5xx                                | 5xx / total de `http.server.requests` > 5 %                     | 5 min   |
+  | Latencia                           | p95 de `http.server.requests` > 1 s                             | 10 min  |
+  | API sin datos                      | Sin métricas de la API (`noDataState: Alerting`)                | 5 min   |
+  | Pool de Hikari                     | Activas / máximo > 90 % o pendientes > 0                        | 5 min   |
+  | `refresh_token.reuse_detected`     | Al menos uno en los últimos 5 min                               | Al instante |
+  | Pico de `user.login.failed`        | Más de 20 en 5 min                                              | Al instante |
+  | Pico de `rate_limit.exceeded`      | Más de 50 en 5 min                                              | Al instante |
+
+  Las reglas no definen contact point ni política de notificación: los pone cada entorno.
+- **Receiver `postgresql`** en `otelcol/oikonomia.yaml`: endpoint, usuario y contraseña por variables del Collector
+  (`${env:...}`), y activa las métricas opcionales `postgresql.blks_hit`, `postgresql.blks_read` y
+  `postgresql.deadlocks`, que vienen apagadas.
+- **Tail sampling** en `otelcol/oikonomia.yaml` (processor `tail_sampling`, `decision_wait: 10s`). Se conserva una
+  traza si cumple cualquiera de:
+  - algún span con estado `ERROR` o con `outcome` = `SERVER_ERROR` (un `500` resuelto por `GlobalExceptionHandler`
+    no siempre marca el span como error);
+  - dura más de 1 s (el umbral de la alerta de latencia);
+  - cae en el 10 % probabilístico del resto.
+- **API:** `TRACING_SAMPLING_PROBABILITY` pasa a `1.0` por defecto en `application.yaml` y desaparece el ajuste de
+  `application-dev.yaml`: la API manda todas las trazas y el Collector decide. Bajar la variable solo tiene sentido en
+  un entorno cuyo Collector no haga tail sampling.
+- **Compose:** el servicio `lgtm` monta `observability/grafana/provisioning/` en
+  `/otel-lgtm/grafana/conf/provisioning/` (dashboards y alertas, sin pisar los datasources de la imagen) y los dos
+  YAML del Collector, que añade con `OTELCOL_EXTRA_ARGS` (`--config` repetido; el Collector los combina con el suyo).
+  El receiver usa `DB_USERNAME` y `DB_PASSWORD` de `.env` y se conecta a `postgres:5432`.
+- README: contrato de datasources, cómo editar un dashboard (editarlo en Grafana, exportar el JSON sin "Export for
+  sharing externally", que cambia los UIDs por variables, sustituir el archivo y commitearlo) y el nuevo muestreo.
+  `.env.example` y `AGENTS.md`: el nuevo valor por defecto.
+
+### Fuera de alcance
+
+- Contact points, políticas de notificación y silencios: son de cada entorno.
+- Provisionar datasources: los da `lgtm` en desarrollo y cada entorno en el suyo, respetando el contrato.
+- Desplegar el Collector o Grafana de producción (`oikonomia-deploy`). De aquí solo se reutiliza
+  `otelcol/oikonomia.yaml`.
+- Un usuario de base de datos para el receiver en desarrollo: reutiliza el de la API. En producción debe ser uno
+  propio con el rol `pg_monitor`.
+- Un test que compruebe que las métricas de los dashboards existen: basta con que convivan en el repo y cambien en el
+  mismo PR.
+- Generar los dashboards desde código (Grafonnet, Grafana Foundation SDK).
+- Native histograms (histograma exponencial): menos series, pero obliga a activarlos en cada Prometheus.
+- Alertas sobre trazas (Tempo): las métricas y los logs cubren los casos.
+
+### Comportamiento y casos borde
+
+- **Exemplars y logs hacia trazas descartadas:** la API muestrea al 100 %, así que todo punto de latencia y todo log
+  llevan un `trace_id`, pero el Collector descarta ~90 % de las trazas sanas. El enlace desde un exemplar o un log
+  puede no encontrar la traza. Las de error y las lentas, que son las que se investigan, sí están siempre.
+- **Memoria del Collector:** el tail sampling retiene cada traza `decision_wait` (10 s) antes de decidir. Con el
+  tráfico de esta API es despreciable; si crece, se ajusta `num_traces`.
+- **Varias réplicas del Collector:** el tail sampling necesita todos los spans de una traza en la misma instancia. Hoy
+  hay una; con varias haría falta el `loadbalancing` exporter delante.
+- **Más carga hacia el Collector:** la API exporta todos los spans en lugar del 10 %. El exportador va en lotes y
+  descarta lo que no puede enviar, como en #82: la API no se bloquea.
+- **Cardinalidad de los histogramas:** cada combinación de `method`, `uri`, `status`, `outcome` y `exception` suma
+  ~70 series de buckets. Las `uri` son plantillas (`/api/v1/categories/{id}`), no rutas concretas, así que el número
+  queda acotado.
+- **API sin datos:** si `lgtm` se levanta sin la API, la alerta pasa a `Alerting` tras 5 min. Es lo esperado.
+- **Picos:** los umbrales de `user.login.failed` y `rate_limit.exceeded` son fijos y pensados para el tráfico actual.
+  Se revisan si generan ruido.
+- **Contact point:** sin uno configurado, las alertas se ven como `Firing` en Grafana pero no notifican a nadie.
+- **Datos sensibles:** las consultas de Loki filtran y agrupan por `event_action`, `event_reason` y
+  `rate_limit_policy`; los paneles no muestran más campos que los que ya exportan los logs (solo IDs).
+- Las métricas del servidor PostgreSQL entran por el Collector, no por la API: sin perfil `otel` también llegan si
+  `lgtm` está arriba.
+
+### Criterios de aceptación
+
+- [ ] Al levantar `docker compose --profile observability up -d`, los tres dashboards y las alertas aparecen solos en
+      Grafana.
+- [ ] Los paneles muestran datos tras usar la API con el perfil `dev,otel`, incluidas las métricas `postgresql.*`.
+- [ ] Un punto del panel de latencia lleva a su traza en Tempo.
+- [ ] Reusar un refresh token dispara la alerta `refresh_token.reuse_detected`.
+- [ ] Una petición que responde `500` siempre tiene su traza en Tempo; de las que responden `2xx` y tardan menos de
+      1 s se conserva ~10 %.
+- [ ] Sin `TRACING_SAMPLING_PROBABILITY`, la API muestrea al `1.0`, también sin `dev`.
+- [ ] Se exportan como histograma `http.server.requests`, `spring.data.repository.invocations`,
+      `hikaricp.connections.acquire` y el timer de JDBC.
+- [ ] El README documenta el contrato de datasources y cómo editar un dashboard.
+- [ ] `./mvnw verify` pasa.
 
 ## Contrato
 
@@ -205,7 +320,7 @@ Todas opcionales, desde #82:
 | Variable                       | Por defecto             | Uso                                          |
 |--------------------------------|-------------------------|----------------------------------------------|
 | `OTLP_ENDPOINT`                | `http://localhost:4318` | Destino OTLP por HTTP; solo con perfil `otel` |
-| `TRACING_SAMPLING_PROBABILITY` | `0.1` (`1.0` en `dev`)  | Proporción de trazas muestreadas             |
+| `TRACING_SAMPLING_PROBABILITY` | `1.0` (desde #83)       | Proporción de trazas muestreadas en la API   |
 | `DEPLOYMENT_ENVIRONMENT`       | `local`                 | Atributo `deployment.environment.name`       |
 
 ### Campos de log
