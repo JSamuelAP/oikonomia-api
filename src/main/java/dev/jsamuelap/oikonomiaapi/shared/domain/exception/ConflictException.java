@@ -10,4 +10,12 @@ public class ConflictException extends DomainException {
   public ConflictException(String message, Throwable cause) {
     super(message, cause);
   }
+
+  /**
+   * Texto para el cliente. {@code getMessage()} acaba en las trazas: lo que deba
+   * ver solo el cliente, como un nombre de categoría, va aquí.
+   */
+  public String detail() {
+    return getMessage();
+  }
 }

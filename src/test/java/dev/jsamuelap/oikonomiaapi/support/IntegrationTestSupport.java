@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -14,6 +15,9 @@ import dev.jsamuelap.oikonomiaapi.TestcontainersConfiguration;
 import dev.jsamuelap.oikonomiaapi.category.domain.model.FlowType;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Boot apaga las métricas en los tests; se activan para comprobar que no se
+// crean exportadores
+@AutoConfigureMetrics
 @AutoConfigureRestTestClient
 @Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTestSupport {

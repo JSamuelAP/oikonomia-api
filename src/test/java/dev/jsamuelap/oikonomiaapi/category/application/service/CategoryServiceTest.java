@@ -114,7 +114,10 @@ class CategoryServiceTest {
         .thenReturn(true);
 
       assertThatThrownBy(() -> categoryService.createCategory(command))
-        .isInstanceOf(CategoryAlreadyExistsException.class).hasMessageContaining("Ya existe una categoría");
+        .isInstanceOfSatisfying(CategoryAlreadyExistsException.class, e -> {
+          assertThat(e.detail()).contains("Groceries");
+          assertThat(e.getMessage()).doesNotContain("Groceries");
+        });
 
       verify(categoryRepository, never()).save(any());
     }
@@ -162,7 +165,10 @@ class CategoryServiceTest {
       when(categoryRepository.existsByNameAndFlowTypeAndUserId("Food", FlowType.EXPENSE, userId)).thenReturn(true);
 
       assertThatThrownBy(() -> categoryService.update(new UpdateCategoryCommand(id, userId, "Food")))
-        .isInstanceOf(CategoryAlreadyExistsException.class);
+        .isInstanceOfSatisfying(CategoryAlreadyExistsException.class, e -> {
+          assertThat(e.detail()).contains("Food");
+          assertThat(e.getMessage()).doesNotContain("Food");
+        });
 
       verify(categoryRepository, never()).save(any());
     }

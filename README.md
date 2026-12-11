@@ -71,6 +71,7 @@ Lo que tengo pensado está en el [Roadmap](#roadmap).
 | Documentación de API  | springdoc-openapi (Swagger UI)               | Genera la especificación OpenAPI a partir de los controladores.                                                                   |
 | Pruebas               | JUnit 5, Mockito, AssertJ, Testcontainers    | Testcontainers me facilita mucho las pruebas contra una base de datos real. Elegí AssertJ porque su API se lee con más naturalidad. |
 | Calidad de código     | Spotless, Checkstyle, PMD                    | Me ayudan a mantener el código formateado y a detectar posibles bugs.                                                             |
+| Observabilidad        | OpenTelemetry, Micrometer, Grafana LGTM      | Exporto trazas, métricas y logs por OTLP y no me ato a un proveedor: el backend se elige fuera de la API.                         |
 | DevOps                | GitHub Actions, Docker                       | CI en cada PR y una imagen lista para el día que despliegue.                                                                      |
 
 ## Arquitectura
@@ -306,7 +307,21 @@ fin.
 Registro las operaciones de escritura y los sucesos de autenticación y abuso, marcados con `event.action` para poder
 filtrarlos.
 
-Todavía no exporto trazas, métricas ni logs a ningún servicio. El alcance completo está en la
+Con el perfil `otel` exporto trazas, métricas y logs por OTLP/HTTP; sin él no sale nada de la API salvo stdout. Las
+trazas cubren la petición HTTP, los módulos y cada consulta SQL (sin los valores de los parámetros). La API solo habla
+OTLP, así que el backend se elige fuera de ella. Para verlo en local con Grafana:
+
+```bash
+docker compose --profile observability up -d
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,otel
+```
+
+Grafana queda en [http://localhost:3000](http://localhost:3000). Si la API también corre en Docker, usa
+`SPRING_PROFILES_ACTIVE=dev,otel` y añade `--profile app`. En compose el destino está fijo en `http://lgtm:4318`: el
+`OTLP_ENDPOINT` de `.env` se ignora.
+
+`/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` son públicos y solo devuelven el estado;
+el resto de Actuator no está expuesto. Todavía no tengo dashboards ni alertas. El alcance completo está en la
 [spec de observabilidad](docs/specs/observabilidad.md).
 
 ## Pruebas
@@ -318,7 +333,7 @@ Más de 500 pruebas:
 | Unitarias de dominio   | JUnit 5, AssertJ                    | Invariantes de los modelos de dominio y reglas compartidas (dinero, periodos, JWT, rate limit).                                 |
 | Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
 | Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
-| Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`), el manejo de errores (`ErrorHandlingFlowTest`), los logs (`LoggingFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
+| Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`), el manejo de errores (`ErrorHandlingFlowTest`), los logs (`LoggingFlowTest`), Actuator (`ActuatorFlowTest`), la exportación con OpenTelemetry (`OtelExportFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
 | Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
 Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
@@ -384,14 +399,17 @@ que use el archivo `.env` y el perfil `dev`.
 
 ### Variables de entorno
 
-| Variable                 | Obligatoria | Por defecto | Descripción                                  |
-|--------------------------|-------------|-------------|----------------------------------------------|
-| `JWT_SECRET`             | Sí          | —           | Secreto de firma de los JWT, mínimo 32 bytes |
-| `DB_URL`                 | Sí          | —           | URL JDBC de PostgreSQL                       |
-| `DB_USERNAME`            | Sí          | —           | Usuario de la base de datos                  |
-| `DB_PASSWORD`            | Sí          | —           | Contraseña de la base de datos               |
-| `SERVER_PORT`            | No          | `8081`      | Puerto de la API                             |
-| `SPRING_PROFILES_ACTIVE` | No          | —           | `dev` para desarrollo local                  |
+| Variable                       | Obligatoria | Por defecto             | Descripción                                                   |
+|--------------------------------|-------------|-------------------------|---------------------------------------------------------------|
+| `JWT_SECRET`                   | Sí          | —                       | Secreto de firma de los JWT, mínimo 32 bytes                  |
+| `DB_URL`                       | Sí          | —                       | URL JDBC de PostgreSQL                                        |
+| `DB_USERNAME`                  | Sí          | —                       | Usuario de la base de datos                                   |
+| `DB_PASSWORD`                  | Sí          | —                       | Contraseña de la base de datos                                |
+| `SERVER_PORT`                  | No          | `8081`                  | Puerto de la API                                              |
+| `SPRING_PROFILES_ACTIVE`       | No          | —                       | `dev` para desarrollo local; `otel` exporta la telemetría     |
+| `OTLP_ENDPOINT`                | No          | `http://localhost:4318` | Destino OTLP por HTTP, con el perfil `otel` (fijo en compose) |
+| `TRACING_SAMPLING_PROBABILITY` | No          | `0.1` (`1.0` en `dev`)  | Proporción de trazas muestreadas                              |
+| `DEPLOYMENT_ENVIRONMENT`       | No          | `local`                 | Entorno que marca la telemetría                               |
 
 ### Comandos
 
@@ -407,6 +425,8 @@ que use el archivo `.env` y el perfil `dev`.
 | `docker compose --profile app up -d --build`             | Levantar PostgreSQL y la API en contenedores (API en el puerto 8081)      |
 | `docker compose logs -f api`                             | Ver los logs de la API                                                    |
 | `docker compose --profile app down -v`                   | Detener todo y borrar los datos                                           |
+| `docker compose up -d lgtm`                              | Levantar solo Grafana LGTM, sin PostgreSQL (Grafana en el puerto 3000)    |
+| `docker compose stop lgtm`                               | Detener Grafana LGTM (`down -v` de arriba no lo detiene)                  |
 
 ## Roadmap
 
@@ -415,7 +435,7 @@ que use el archivo `.env` y el perfil `dev`.
   cierra todas), un rate limit distribuido (hoy los buckets viven en memoria: son por instancia y se reinician con la
   aplicación) y obtener la IP real del cliente detrás de un proxy (hoy uso la IP de la conexión, así que detrás de un
   proxy todos los clientes compartirían el mismo límite).
-- **Operación:** despliegue continuo (CD); exportar trazas, métricas y logs, con dashboards y alertas.
+- **Operación:** despliegue continuo (CD); dashboards y alertas de Grafana.
 - **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
 - **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit, la actualización de
   categorías, la creación de los tres recursos y el borrado repetido de los tres; falta el resto de operaciones.

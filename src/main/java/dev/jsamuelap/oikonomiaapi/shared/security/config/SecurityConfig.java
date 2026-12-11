@@ -44,6 +44,8 @@ public class SecurityConfig {
           authorize.requestMatchers("/swagger-ui.html", "/swagger-ui/**").permitAll();
         }
 
+        authorize.requestMatchers("/actuator/health/**").permitAll();
+
         authorize.requestMatchers("/api/v1/auth/logout").authenticated().requestMatchers("/api/v1/auth/**").permitAll()
           .anyRequest().authenticated();
       }).addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
