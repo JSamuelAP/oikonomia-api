@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0](https://github.com/JSamuelAP/oikonomia-api/compare/v1.2.0...v1.3.0) (2026-12-11)
+
+
+### Features
+
+* añadir logs estructurados con eventos de negocio y seguridad ([#81](https://github.com/JSamuelAP/oikonomia-api/issues/81)) ([#84](https://github.com/JSamuelAP/oikonomia-api/issues/84)) ([598f6a2](https://github.com/JSamuelAP/oikonomia-api/commit/598f6a207cbd362f37e90139d477786f727ddf19))
+* dashboards, alertas y tail sampling como código ([#87](https://github.com/JSamuelAP/oikonomia-api/issues/87)) ([c869a6c](https://github.com/JSamuelAP/oikonomia-api/commit/c869a6ce97b477c4564d6a2ffa50596b4d20734c))
+* exportar trazas, métricas y logs con OpenTelemetry ([#82](https://github.com/JSamuelAP/oikonomia-api/issues/82)) ([#86](https://github.com/JSamuelAP/oikonomia-api/issues/86)) ([9b74683](https://github.com/JSamuelAP/oikonomia-api/commit/9b746836d9e4cca6ca23178f5978682c855b3a97))
+
 ## [1.2.0](https://github.com/JSamuelAP/oikonomia-api/compare/v1.1.1...v1.2.0) (2026-12-10)
 
 
