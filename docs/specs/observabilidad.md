@@ -8,8 +8,8 @@ La API casi no deja rastro: el único log es el de los errores 500 en `GlobalExc
 producción no hay forma de saber si está lenta, si la base de datos es el cuello de botella, si alguien prueba
 credenciales o reusa un refresh token robado.
 
-Esta spec cubre la épica completa. Cada sub-issue se implementa en su propio PR, en orden. La sección de #81 está al
-detalle; las de #82 y #83 fijan su alcance y se detallan en sus PRs, antes de implementarse.
+Esta spec cubre la épica completa. Cada sub-issue se implementa en su propio PR, en orden. Las secciones de #81 y #82
+están al detalle; la de #83 fija su alcance y se detalla en su PR, antes de implementarse.
 
 ## Reglas comunes
 
@@ -103,16 +103,76 @@ variables; los datos van solo en los campos.
 
 ## #82 Exportar trazas, métricas y logs con OpenTelemetry
 
-Pendiente de detallar en su PR. Alcance acordado:
+### Alcance
 
-- Exportación OTLP de trazas, métricas y logs, activada solo con el perfil `otel`, hacia `OTLP_ENDPOINT` (por
-  defecto `http://localhost:4318`). Los logs exportados conservan `event.action` y `user.id`.
-- Muestreo con `TRACING_SAMPLING_PROBABILITY`: `0.1` por defecto, `1.0` en `dev`.
-- Spans y tiempos por consulta JDBC sin los valores de los parámetros; métricas de Hikari, repositorios, HTTP y
-  módulos de Spring Modulith.
-- Atributos `service.version` y `deployment.environment.name` (`DEPLOYMENT_ENVIRONMENT`).
-- Actuator: `management.endpoints.access.default: none` y solo `health` con probes, sin autenticación ni detalles.
-- Servicio `lgtm` en el perfil `observability` del compose, publicado solo en `127.0.0.1`.
+- Perfil `otel` (`application-otel.yaml`) que activa la exportación OTLP por HTTP hacia `OTLP_ENDPOINT` (por defecto
+  `http://localhost:4318`), con `/v1/traces`, `/v1/metrics` y `/v1/logs`. Se combina con cualquier otro perfil
+  (`dev,otel`, `otel`).
+- Dependencias: `spring-boot-starter-opentelemetry` (sustituye a `spring-boot-micrometer-tracing-opentelemetry` y al
+  puente sueltos), `opentelemetry-logback-appender-1.0` y `datasource-micrometer-spring-boot`.
+- Fuera de `otel`: `management.otlp.metrics.export.enabled: false` y sin endpoints de trazas ni de logs. Si no se
+  apaga, el registry OTLP exporta a `localhost` por defecto.
+- **Trazas:** muestreo `parent-based-trace-id-ratio` con `TRACING_SAMPLING_PROBABILITY` (`0.1` por defecto, `1.0` en
+  `dev`). Se mantiene `propagation.consume: []`: el padre nunca viene del cliente y manda la proporción.
+- **Logs:** `logback-spring.xml` conserva la consola de Boot (ECS o texto según el perfil) y añade el
+  `OpenTelemetryAppender` dentro de `<springProfile name="otel">`, con `captureKeyValuePairAttributes=true` (para
+  `event.action`, `event.reason`, `rate_limit.policy` y los IDs) y `captureMdcAttributes=user.id`. El trace y el span
+  salen del contexto de OpenTelemetry, no del MDC. Un bean `@Profile("otel")` instala el appender. stdout se mantiene
+  como respaldo.
+- **JDBC:** un span y un timer por consulta (`jdbc.includes: QUERY`), con el SQL parametrizado y
+  `jdbc.datasource-proxy.include-parameter-values: false` explícito.
+- **Métricas:** las de Boot, sin código propio: HTTP (`http.server.requests`), Hikari, repositorios de Spring Data
+  (`spring.data.repository.invocations`), JVM y módulos de Spring Modulith (`spring-modulith-observability`, ya
+  presente).
+- **Recurso:** `service.name` (de `spring.application.name`), `service.version` (de `spring.application.version`) y
+  `deployment.environment.name` con `DEPLOYMENT_ENVIRONMENT` (por defecto `local`), vía
+  `management.opentelemetry.resource-attributes`. Aplica a trazas, logs y métricas.
+- **Actuator:** se mantiene `management.endpoints.access.default: none`; solo `health`, con `access: read-only`,
+  expuesto por web, `probes.enabled: true`, `show-details: never` y `show-components: never`. `SecurityConfig` deja
+  `/actuator/health/**` sin autenticación (el rate limit ya lo excluye).
+- Las peticiones a `/actuator/**` no generan observaciones HTTP (un `ObservationPredicate`): las probes inundarían
+  Tempo y `http.server.requests`.
+- `docker-compose.yml`: servicio `lgtm` (`grafana/otel-lgtm` con tag fijo) en el perfil `observability`, con Grafana
+  (3000) y OTLP HTTP (4318) publicados solo en `127.0.0.1`. El servicio `api` recibe `OTLP_ENDPOINT: http://lgtm:4318`.
+- `.env.example`, `AGENTS.md` (variables) y el README documentan las variables nuevas y cómo levantar `lgtm`.
+
+### Fuera de alcance
+
+- Tail sampling para conservar todas las trazas de error: se valora en #83, con la config propia del Collector.
+- Dashboards, alertas y el receiver `postgresql` (#83).
+- Autenticación hacia el Collector: si hace falta, `OTEL_EXPORTER_OTLP_HEADERS`, que Boot ya mapea, sin código.
+- OTLP por gRPC.
+- Spans manuales en los servicios de dominio: bastan los de HTTP, JDBC y Modulith.
+
+### Comportamiento y casos borde
+
+- Sin `otel` no hay `SpanExporter` ni `LogRecordExporter`, y el `OtlpMeterRegistry` no exporta: cero conexiones.
+- El muestreo es head-based: se decide al iniciar la petición, antes de saber si falla. Con `0.1`, ~90 % de los `500`
+  no tienen traza en Tempo. El error sigue completo en las métricas (`status=500`) y en los logs, que se exportan
+  siempre, sin muestreo y con su `trace.id`; el enlace del log a la traza puede no encontrar nada.
+- Con `dev,otel` la consola sale en texto y los logs exportados llevan los mismos atributos que con ECS.
+- Si el Collector no responde, la API sigue funcionando: los exportadores van en lotes y descartan lo que no pueden
+  enviar, avisándolo en el log. stdout no pierde nada.
+- Los atributos exportados siguen la regla común: solo IDs. El SQL de los spans va parametrizado: Hibernate siempre
+  usa parámetros enlazados.
+- `/actuator/health` responde `{"status":"UP"}` sin componentes ni detalles; el resto de `/actuator/**` sigue
+  respondiendo `401` o `404`.
+- Las cabeceras `traceparent` y `b3` del cliente se siguen ignorando: el cliente no fuerza el muestreo.
+
+### Criterios de aceptación
+
+- [ ] Sin el perfil `otel`, la API no crea exportadores OTLP de trazas, métricas ni logs.
+- [ ] Con `otel`, las trazas, las métricas y los logs llegan a `OTLP_ENDPOINT`.
+- [ ] Un log exportado de un evento conserva `event.action` y `user.id` como atributos, también con `dev,otel`.
+- [ ] El muestreo es `1.0` con `dev` y `0.1` sin variable; `TRACING_SAMPLING_PROBABILITY` lo cambia.
+- [ ] Una petición que consulta la base de datos genera un span JDBC hijo del HTTP, sin valores de parámetros.
+- [ ] Se exportan métricas de Hikari, repositorios, HTTP y módulos de Modulith.
+- [ ] Las trazas, las métricas y los logs llevan `service.name`, `service.version` y `deployment.environment.name`.
+- [ ] `/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` responden sin autenticación y
+      sin detalles; ningún otro endpoint de Actuator es accesible.
+- [ ] Las probes de health no generan trazas ni entran en `http.server.requests`.
+- [ ] Los criterios de #81 se siguen cumpliendo (ECS por defecto, texto en `dev`) con `logback-spring.xml`.
+- [ ] `docker compose --profile observability up -d` levanta `lgtm` publicado solo en `127.0.0.1`.
 
 ## #83 Dashboards y alertas de Grafana como código
 
@@ -128,7 +188,21 @@ Pendiente de detallar en su PR. Alcance acordado:
 
 ### Endpoints
 
-Sin endpoints nuevos ni cambios en las respuestas.
+Sin cambios en las respuestas de la API. Desde #82, públicos y sin detalles (solo `{"status": ...}`):
+
+- `GET /actuator/health`
+- `GET /actuator/health/liveness`
+- `GET /actuator/health/readiness`
+
+### Variables de entorno
+
+Todas opcionales, desde #82:
+
+| Variable                       | Por defecto             | Uso                                          |
+|--------------------------------|-------------------------|----------------------------------------------|
+| `OTLP_ENDPOINT`                | `http://localhost:4318` | Destino OTLP por HTTP; solo con perfil `otel` |
+| `TRACING_SAMPLING_PROBABILITY` | `0.1` (`1.0` en `dev`)  | Proporción de trazas muestreadas             |
+| `DEPLOYMENT_ENVIRONMENT`       | `local`                 | Atributo `deployment.environment.name`       |
 
 ### Campos de log
 
