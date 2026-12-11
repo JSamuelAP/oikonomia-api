@@ -130,6 +130,7 @@ flowchart LR
 ├── docs/
 │   ├── images/                               Diagramas y capturas
 │   └── specs/                                Specs de features y plantilla
+├── observability/                            Dashboards y alertas de Grafana y config del Collector
 ├── src/
 │   ├── main/
 │   │   ├── java/dev/jsamuelap/oikonomiaapi/
@@ -329,6 +330,8 @@ Con `lgtm` arriba, Grafana trae solos tres dashboards (API, Base de datos, Segur
 como código en [`observability/`](observability), junto a las métricas que los alimentan. Las alertas no definen
 contact point: sin uno configurado se ven como `Firing` en Grafana pero no notifican a nadie.
 
+![Captura de pantalla del dashboard de la API en Grafana](docs/images/grafana-dashboard-api.png)
+
 La API manda todas las trazas y el Collector decide (tail sampling, en `observability/otelcol/oikonomia.yaml`):
 conserva las que tienen un span en `ERROR` o una respuesta `5xx`, las que tardan más de 1 s y el 10 % del resto. Por eso
 el enlace de un log o de un punto de latencia a su traza puede no encontrar nada si la petición fue sana.
@@ -351,9 +354,21 @@ el enlace de un log o de un punto de latencia a su traza puede no encontrar nada
 
 El alcance completo está en la [spec de observabilidad](docs/specs/observabilidad.md).
 
+### Nota personal
+
+La mayor parte de la implementación de la telemetría la hizo la IA. Aun así, leí los planes, revisé el código generado
+e hice algunos ajustes; también aproveché y acepté recomendaciones sobre temas que desconozco.
+
+Creo que la observabilidad aporta mucho valor cuando se sabe qué medir y hay muchos servicios y usuarios. Para una
+aplicación tan pequeña como esta quizá no sea necesaria, pero me sirvió para conocer el ecosistema.
+
+Mi objetivo original era aprender sobre observabilidad, pero cuanto más código aceptaba del agente, más me daba cuenta
+de todo lo que desconozco. La observabilidad no es solo generar logs útiles: hay todo un mundo de conceptos y
+herramientas que espero ir puliendo con el tiempo.
+
 ## Pruebas
 
-Más de 500 pruebas:
+Más de 600 pruebas:
 
 | Tipo                   | Herramientas                        | Qué valida                                                                                                                       |
 |------------------------|-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
@@ -361,6 +376,7 @@ Más de 500 pruebas:
 | Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
 | Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
 | Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`), el manejo de errores (`ErrorHandlingFlowTest`), los logs (`LoggingFlowTest`), Actuator (`ActuatorFlowTest`), la exportación con OpenTelemetry (`OtelExportFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
+| Configuración          | JUnit 5, AssertJ                    | Los valores de `application.yaml` y que dashboards y alertas respeten el contrato de datasources.                                |
 | Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
 Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
@@ -452,7 +468,7 @@ que use el archivo `.env` y el perfil `dev`.
 | `docker compose --profile app up -d --build`             | Levantar PostgreSQL y la API en contenedores (API en el puerto 8081)      |
 | `docker compose logs -f api`                             | Ver los logs de la API                                                    |
 | `docker compose --profile app down -v`                   | Detener todo y borrar los datos                                           |
-| `docker compose up -d lgtm`                              | Levantar solo Grafana LGTM, sin PostgreSQL (Grafana en el puerto 3000)    |
+| `docker compose up -d lgtm`                              | Levantar Grafana LGTM y PostgreSQL (Grafana en el puerto 3000)            |
 | `docker compose stop lgtm`                               | Detener Grafana LGTM (`down -v` de arriba no lo detiene)                  |
 
 ## Roadmap
