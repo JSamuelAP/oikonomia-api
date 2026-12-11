@@ -1,0 +1,11 @@
+# Solo desarrollo: cablea oikonomia.yaml en los pipelines de grafana/otel-lgtm.
+# El Collector sobrescribe las listas al combinar archivos, así que se repiten completas
+# (la base es /otel-lgtm/otelcol-config.yaml de la imagen).
+# Copiado de grafana/otel-lgtm:0.42.0 (docker-compose.yml). Al cambiar la versión de la imagen, compara estas
+# listas con las de ese archivo y añade lo que falte.
+service:
+  pipelines:
+    traces:
+      processors: [tail_sampling, batch]
+    metrics:
+      receivers: [otlp, prometheus/collector, postgresql]

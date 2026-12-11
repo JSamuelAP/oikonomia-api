@@ -34,9 +34,25 @@ services:
   lgtm:
     profiles: ["observability"]
     image: grafana/otel-lgtm:0.42.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Los lee el receiver postgresql del Collector
+      DB_USERNAME: ${DB_USERNAME:?Falta DB_USERNAME en .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      # Se añaden a la config de la imagen; los datasources de la imagen no se tocan
+      OTELCOL_EXTRA_ARGS: >-
+        --config=file:/otel-lgtm/oikonomia/otelcol/oikonomia.yaml
+        --config=file:/otel-lgtm/oikonomia/otelcol/lgtm.yaml
     ports:
       - "127.0.0.1:3000:3000"
       - "127.0.0.1:4318:4318"
+    volumes:
+      - ./observability/otelcol:/otel-lgtm/oikonomia/otelcol:ro
+      - ./observability/grafana/dashboards:/otel-lgtm/oikonomia/dashboards:ro
+      - ./observability/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/oikonomia.yaml:ro
+      - ./observability/grafana/provisioning/alerting/rules.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/oikonomia-rules.yaml:ro
 
 volumes:
   postgres-data:

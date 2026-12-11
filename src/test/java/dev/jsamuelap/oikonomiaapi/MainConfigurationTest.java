@@ -23,7 +23,11 @@ class MainConfigurationTest {
     "management.endpoints.access.default, none", "spring.application.version, '@project.version@'",
     "management.otlp.metrics.export.enabled, false", "management.tracing.export.otlp.enabled, false",
     "management.logging.export.otlp.enabled, false",
-    "management.tracing.sampling.probability, '${TRACING_SAMPLING_PROBABILITY:0.1}'", "jdbc.includes, query",
+    "management.tracing.sampling.probability, '${TRACING_SAMPLING_PROBABILITY:1.0}'", "jdbc.includes, query",
+    "management.metrics.distribution.percentiles-histogram[http.server.requests], true",
+    "management.metrics.distribution.percentiles-histogram[spring.data.repository.invocations], true",
+    "management.metrics.distribution.percentiles-histogram[hikaricp.connections.acquire], true",
+    "management.metrics.distribution.percentiles-histogram[jdbc.query], true",
     "jdbc.datasource-proxy.include-parameter-values, false", "management.endpoint.health.show-details, never",
     "management.endpoint.health.cache.time-to-live, 5s", "management.endpoint.health.show-components, never",
     "management.observations.enable.spring.security, false",
@@ -38,7 +42,7 @@ class MainConfigurationTest {
 
   @ParameterizedTest
   @DisplayName("Should declare property when loading a profile file")
-  @CsvSource({"application-dev.yaml, management.tracing.sampling.probability, '${TRACING_SAMPLING_PROBABILITY:1.0}'",
+  @CsvSource({
     "application-otel.yaml, management.opentelemetry.otlp.endpoint, '${OTLP_ENDPOINT:http://localhost:4318}'"})
   void shouldDeclarePropertyWhenLoadingProfileFile(String file, String name, String expected) throws IOException {
     assertThat(property(file, name)).hasToString(expected);

@@ -130,6 +130,7 @@ flowchart LR
 ├── docs/
 │   ├── images/                               Diagramas y capturas
 │   └── specs/                                Specs de features y plantilla
+├── observability/                            Dashboards y alertas de Grafana y config del Collector
 ├── src/
 │   ├── main/
 │   │   ├── java/dev/jsamuelap/oikonomiaapi/
@@ -321,12 +322,53 @@ Grafana queda en [http://localhost:3000](http://localhost:3000). Si la API tambi
 `OTLP_ENDPOINT` de `.env` se ignora.
 
 `/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` son públicos y solo devuelven el estado;
-el resto de Actuator no está expuesto. Todavía no tengo dashboards ni alertas. El alcance completo está en la
-[spec de observabilidad](docs/specs/observabilidad.md).
+el resto de Actuator no está expuesto.
+
+### Dashboards, alertas y muestreo
+
+Con `lgtm` arriba, Grafana trae solos tres dashboards (API, Base de datos, Seguridad y negocio) y siete alertas. Viven
+como código en [`observability/`](observability), junto a las métricas que los alimentan. Las alertas no definen
+contact point: sin uno configurado se ven como `Firing` en Grafana pero no notifican a nadie.
+
+![Captura de pantalla del dashboard de la API en Grafana](docs/images/grafana-dashboard-api.png)
+
+La API manda todas las trazas y el Collector decide (tail sampling, en `observability/otelcol/oikonomia.yaml`):
+conserva las que tienen un span en `ERROR` o una respuesta `5xx`, las que tardan más de 1 s y el 10 % del resto. Por eso
+el enlace de un log o de un punto de latencia a su traza puede no encontrar nada si la petición fue sana.
+
+> **Importante al desplegar con el perfil `otel`:** el Collector del entorno debe tener el processor `tail_sampling`
+> (puedes reutilizar `observability/otelcol/oikonomia.yaml`). Si no lo tiene, recibirá el 100 % de las trazas. En ese
+> caso baja `TRACING_SAMPLING_PROBABILITY` (p. ej. `0.1`), sabiendo que así se pierden también las trazas de error.
+
+**Contrato de datasources.** Dashboards y alertas referencian los datasources por UID fijo: `prometheus`, `tempo` y
+`loki`. Cualquier entorno debe provisionarlos con esos UIDs; `grafana/otel-lgtm` ya lo hace.
+
+**Editar un dashboard.**
+
+1. Edítalo en Grafana (no se puede guardar ahí: el JSON del repo es la fuente de verdad).
+2. Expórtalo como JSON **sin** «Export for sharing externally»: esa opción cambia los UIDs de los datasources por
+   variables.
+3. Sustituye el archivo de `observability/grafana/dashboards/` y haz commit.
+4. Recrea `lgtm` para recargarlo: `docker compose --profile observability up -d --force-recreate lgtm` (borra los datos
+   de telemetría de desarrollo).
+
+El alcance completo está en la [spec de observabilidad](docs/specs/observabilidad.md).
+
+### Nota personal
+
+La mayor parte de la implementación de la telemetría la hizo la IA. Aun así, leí los planes, revisé el código generado
+e hice algunos ajustes; también aproveché y acepté recomendaciones sobre temas que desconozco.
+
+Creo que la observabilidad aporta mucho valor cuando se sabe qué medir y hay muchos servicios y usuarios. Para una
+aplicación tan pequeña como esta quizá no sea necesaria, pero me sirvió para conocer el ecosistema.
+
+Mi objetivo original era aprender sobre observabilidad, pero cuanto más código aceptaba del agente, más me daba cuenta
+de todo lo que desconozco. La observabilidad no es solo generar logs útiles: hay todo un mundo de conceptos y
+herramientas que espero ir puliendo con el tiempo.
 
 ## Pruebas
 
-Más de 500 pruebas:
+Más de 600 pruebas:
 
 | Tipo                   | Herramientas                        | Qué valida                                                                                                                       |
 |------------------------|-------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
@@ -334,6 +376,7 @@ Más de 500 pruebas:
 | Unitarias de servicios | JUnit 5, Mockito, AssertJ           | Casos de uso aislados de la infraestructura, incluido que el login ejecute BCrypt aunque el email no exista.                     |
 | Persistencia           | Testcontainers (PostgreSQL 18)      | Consultas, restricciones y modificaciones de los adaptadores contra una base de datos real.                                      |
 | Extremo a extremo      | RestTestClient, Testcontainers      | La autenticación (`AuthenticationFlowTest`), el rate limit (`RateLimitFlowTest`), el manejo de errores (`ErrorHandlingFlowTest`), los logs (`LoggingFlowTest`), Actuator (`ActuatorFlowTest`), la exportación con OpenTelemetry (`OtelExportFlowTest`) y, de categorías, presupuestos y transacciones, las operaciones ya cubiertas y sus cabeceras de respuesta. |
+| Configuración          | JUnit 5, AssertJ                    | Los valores de `application.yaml` y que dashboards y alertas respeten el contrato de datasources.                                |
 | Arquitectura           | Spring Modulith                     | Que ningún módulo use algo de otro fuera de su interfaz pública ni haya ciclos (`ModularityTest`).                               |
 
 Considero que esta parte es una de las más importantes. Aprendí a diseñar pruebas, a cubrir todos los casos posibles y
@@ -408,7 +451,7 @@ que use el archivo `.env` y el perfil `dev`.
 | `SERVER_PORT`                  | No          | `8081`                  | Puerto de la API                                              |
 | `SPRING_PROFILES_ACTIVE`       | No          | —                       | `dev` para desarrollo local; `otel` exporta la telemetría     |
 | `OTLP_ENDPOINT`                | No          | `http://localhost:4318` | Destino OTLP por HTTP, con el perfil `otel` (fijo en compose) |
-| `TRACING_SAMPLING_PROBABILITY` | No          | `0.1` (`1.0` en `dev`)  | Proporción de trazas muestreadas                              |
+| `TRACING_SAMPLING_PROBABILITY` | No          | `1.0`                   | Trazas que muestrea la API; el Collector decide cuáles guarda |
 | `DEPLOYMENT_ENVIRONMENT`       | No          | `local`                 | Entorno que marca la telemetría                               |
 
 ### Comandos
@@ -425,7 +468,7 @@ que use el archivo `.env` y el perfil `dev`.
 | `docker compose --profile app up -d --build`             | Levantar PostgreSQL y la API en contenedores (API en el puerto 8081)      |
 | `docker compose logs -f api`                             | Ver los logs de la API                                                    |
 | `docker compose --profile app down -v`                   | Detener todo y borrar los datos                                           |
-| `docker compose up -d lgtm`                              | Levantar solo Grafana LGTM, sin PostgreSQL (Grafana en el puerto 3000)    |
+| `docker compose up -d lgtm`                              | Levantar Grafana LGTM y PostgreSQL (Grafana en el puerto 3000)            |
 | `docker compose stop lgtm`                               | Detener Grafana LGTM (`down -v` de arriba no lo detiene)                  |
 
 ## Roadmap
@@ -435,7 +478,7 @@ que use el archivo `.env` y el perfil `dev`.
   cierra todas), un rate limit distribuido (hoy los buckets viven en memoria: son por instancia y se reinician con la
   aplicación) y obtener la IP real del cliente detrás de un proxy (hoy uso la IP de la conexión, así que detrás de un
   proxy todos los clientes compartirían el mismo límite).
-- **Operación:** despliegue continuo (CD); dashboards y alertas de Grafana.
+- **Operación:** despliegue continuo (CD).
 - **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
 - **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit, la actualización de
   categorías, la creación de los tres recursos y el borrado repetido de los tres; falta el resto de operaciones.

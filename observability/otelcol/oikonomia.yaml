@@ -1,0 +1,47 @@
+# Piezas del Collector de Oikonomia, reutilizables en cualquier entorno.
+# Cada entorno las cablea en sus pipelines (en desarrollo, lo hace lgtm.yaml).
+# Variables del Collector: DB_USERNAME, DB_PASSWORD y, opcionales, POSTGRES_ENDPOINT (por defecto postgres:5432) y
+# POSTGRES_DB (por defecto oikonomia).
+receivers:
+  postgresql:
+    endpoint: ${env:POSTGRES_ENDPOINT:-postgres:5432}
+    username: ${env:DB_USERNAME}
+    password: ${env:DB_PASSWORD}
+    databases: ["${env:POSTGRES_DB:-oikonomia}"]
+    collection_interval: 10s
+    # El PostgreSQL de compose no tiene TLS; en producción, quitar esta línea y usar un usuario con rol pg_monitor
+    tls:
+      insecure: true
+    # Vienen apagadas; las usa el panel de cache hit y el de deadlocks
+    metrics:
+      postgresql.blks_hit:
+        enabled: true
+      postgresql.blks_read:
+        enabled: true
+      postgresql.deadlocks:
+        enabled: true
+
+processors:
+  # Una traza se conserva si cumple cualquiera de las políticas
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - name: span-con-error
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      # Un 500 que resuelve GlobalExceptionHandler no siempre marca el span como ERROR
+      - name: respuesta-5xx
+        type: string_attribute
+        string_attribute:
+          key: outcome
+          values: [SERVER_ERROR]
+      # Mismo umbral que la alerta de latencia
+      - name: lenta
+        type: latency
+        latency:
+          threshold_ms: 1000
+      - name: resto-al-10-por-ciento
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
