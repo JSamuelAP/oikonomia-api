@@ -294,7 +294,10 @@ class MonthlyBudgetServiceTest {
 
       var command = new CreateMonthlyBudgetCommand(userId, categoryId, month, year, BigDecimal.TEN);
       assertThatThrownBy(() -> monthlyBudgetService.create(command))
-        .isInstanceOf(MonthlyBudgetAlreadyExistsException.class).hasMessageContaining("Ya existe un presupuesto");
+        .isInstanceOfSatisfying(MonthlyBudgetAlreadyExistsException.class, e -> {
+          assertThat(e.detail()).contains("Groceries");
+          assertThat(e.getMessage()).doesNotContain("Groceries");
+        });
 
       verify(monthlyBudgetRepository, never()).save(any());
     }

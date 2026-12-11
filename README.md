@@ -306,7 +306,21 @@ fin.
 Registro las operaciones de escritura y los sucesos de autenticación y abuso, marcados con `event.action` para poder
 filtrarlos.
 
-Todavía no exporto trazas, métricas ni logs a ningún servicio. El alcance completo está en la
+Con el perfil `otel` exporto trazas, métricas y logs por OTLP/HTTP; sin él no sale nada de la API salvo stdout. Las
+trazas cubren la petición HTTP, los módulos y cada consulta SQL (sin los valores de los parámetros). La API solo habla
+OTLP, así que el backend se elige fuera de ella. Para verlo en local con Grafana:
+
+```bash
+docker compose --profile observability up -d
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev,otel
+```
+
+Grafana queda en [http://localhost:3000](http://localhost:3000). Si la API también corre en Docker, usa
+`SPRING_PROFILES_ACTIVE=dev,otel` y añade `--profile app`. En compose el destino está fijo en `http://lgtm:4318`: el
+`OTLP_ENDPOINT` de `.env` se ignora.
+
+`/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` son públicos y solo devuelven el estado;
+el resto de Actuator no está expuesto. Todavía no tengo dashboards ni alertas. El alcance completo está en la
 [spec de observabilidad](docs/specs/observabilidad.md).
 
 ## Pruebas
@@ -391,7 +405,10 @@ que use el archivo `.env` y el perfil `dev`.
 | `DB_USERNAME`            | Sí          | —           | Usuario de la base de datos                  |
 | `DB_PASSWORD`            | Sí          | —           | Contraseña de la base de datos               |
 | `SERVER_PORT`            | No          | `8081`      | Puerto de la API                             |
-| `SPRING_PROFILES_ACTIVE` | No          | —           | `dev` para desarrollo local                  |
+| `SPRING_PROFILES_ACTIVE` | No          | —           | `dev` para desarrollo local; `otel` exporta la telemetría |
+| `OTLP_ENDPOINT`          | No          | `http://localhost:4318` | Destino OTLP por HTTP, con el perfil `otel` (fijo en compose) |
+| `TRACING_SAMPLING_PROBABILITY` | No    | `0.1` (`1.0` en `dev`) | Proporción de trazas muestreadas |
+| `DEPLOYMENT_ENVIRONMENT` | No          | `local`     | Entorno que marca la telemetría               |
 
 ### Comandos
 
@@ -415,7 +432,7 @@ que use el archivo `.env` y el perfil `dev`.
   cierra todas), un rate limit distribuido (hoy los buckets viven en memoria: son por instancia y se reinician con la
   aplicación) y obtener la IP real del cliente detrás de un proxy (hoy uso la IP de la conexión, así que detrás de un
   proxy todos los clientes compartirían el mismo límite).
-- **Operación:** despliegue continuo (CD); exportar trazas, métricas y logs, con dashboards y alertas.
+- **Operación:** despliegue continuo (CD); dashboards y alertas de Grafana.
 - **Proceso:** cobertura de pruebas con JaCoCo y su badge; `CONTRIBUTING.md`.
 - **Pruebas:** completar las de extremo a extremo. Hoy cubren autenticación, rate limit, la actualización de
   categorías, la creación de los tres recursos y el borrado repetido de los tres; falta el resto de operaciones.

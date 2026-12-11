@@ -23,6 +23,8 @@ código, los tests ni la documentación.
 
 - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`: obligatorias, sin valor por defecto.
 - `SERVER_PORT`: opcional, por defecto `8081`.
+- `OTLP_ENDPOINT`, `TRACING_SAMPLING_PROBABILITY`, `DEPLOYMENT_ENVIRONMENT`: opcionales, para la telemetría del perfil
+  `otel`.
 
 ## Flujo de git
 

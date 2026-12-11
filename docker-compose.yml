@@ -27,8 +27,16 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/oikonomia
       SERVER_PORT: 8080
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      OTLP_ENDPOINT: http://lgtm:4318
     ports:
       - "8081:8080"
+
+  lgtm:
+    profiles: ["observability"]
+    image: grafana/otel-lgtm:0.42.0
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4318:4318"
 
 volumes:
   postgres-data:

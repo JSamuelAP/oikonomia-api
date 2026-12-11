@@ -114,11 +114,10 @@ variables; los datos van solo en los campos.
   apaga, el registry OTLP exporta a `localhost` por defecto.
 - **Trazas:** muestreo `parent-based-trace-id-ratio` con `TRACING_SAMPLING_PROBABILITY` (`0.1` por defecto, `1.0` en
   `dev`). Se mantiene `propagation.consume: []`: el padre nunca viene del cliente y manda la proporción.
-- **Logs:** `logback-spring.xml` conserva la consola de Boot (ECS o texto según el perfil) y añade el
-  `OpenTelemetryAppender` dentro de `<springProfile name="otel">`, con `captureKeyValuePairAttributes=true` (para
-  `event.action`, `event.reason`, `rate_limit.policy` y los IDs) y `captureMdcAttributes=user.id`. El trace y el span
-  salen del contexto de OpenTelemetry, no del MDC. Un bean `@Profile("otel")` instala el appender. stdout se mantiene
-  como respaldo.
+- **Logs:** un bean `@Profile("otel")` crea el `OpenTelemetryAppender` y lo añade al logger raíz, con todos los pares
+  clave-valor (`event.action`, `event.reason`, `rate_limit.policy` y los IDs) y, del MDC, solo `user.id`. Sin
+  `logback-spring.xml`: habría que repetir la elección entre ECS y texto que Boot ya hace. A cambio, lo registrado antes
+  de crear el bean solo sale por stdout. El trace y el span salen del contexto de OpenTelemetry, no del MDC.
 - **JDBC:** un span y un timer por consulta (`jdbc.includes: QUERY`), con el SQL parametrizado y
   `jdbc.datasource-proxy.include-parameter-values: false` explícito.
 - **Métricas:** las de Boot, sin código propio: HTTP (`http.server.requests`), Hikari, repositorios de Spring Data
@@ -130,10 +129,15 @@ variables; los datos van solo en los campos.
 - **Actuator:** se mantiene `management.endpoints.access.default: none`; solo `health`, con `access: read-only`,
   expuesto por web, `probes.enabled: true`, `show-details: never` y `show-components: never`. `SecurityConfig` deja
   `/actuator/health/**` sin autenticación (el rate limit ya lo excluye).
+- `/actuator/health` no tiene rate limit: su respuesta se cachea 5 s (`cache.time-to-live`) para no consultar la base de
+  datos en cada petición.
 - Las peticiones a `/actuator/**` no generan observaciones HTTP (un `ObservationPredicate`): las probes inundarían
   Tempo y `http.server.requests`.
 - `docker-compose.yml`: servicio `lgtm` (`grafana/otel-lgtm` con tag fijo) en el perfil `observability`, con Grafana
   (3000) y OTLP HTTP (4318) publicados solo en `127.0.0.1`. El servicio `api` recibe `OTLP_ENDPOINT: http://lgtm:4318`.
+- Los spans de Spring Security se desactivan: no aportan y las probes los generarían.
+- Los mensajes de `CategoryAlreadyExistsException` y `MonthlyBudgetAlreadyExistsException` no llevan el nombre de la
+  categoría, porque Modulith registra la excepción en el span. La respuesta `409` no cambia.
 - `.env.example`, `AGENTS.md` (variables) y el README documentan las variables nuevas y cómo levantar `lgtm`.
 
 ### Fuera de alcance
@@ -155,24 +159,24 @@ variables; los datos van solo en los campos.
   enviar, avisándolo en el log. stdout no pierde nada.
 - Los atributos exportados siguen la regla común: solo IDs. El SQL de los spans va parametrizado: Hibernate siempre
   usa parámetros enlazados.
-- `/actuator/health` responde `{"status":"UP"}` sin componentes ni detalles; el resto de `/actuator/**` sigue
-  respondiendo `401` o `404`.
+- `/actuator/health` responde el estado y los nombres de los grupos (`liveness`, `readiness`), sin componentes ni
+  detalles; el resto de `/actuator/**` sigue respondiendo `401` o `404`.
 - Las cabeceras `traceparent` y `b3` del cliente se siguen ignorando: el cliente no fuerza el muestreo.
 
 ### Criterios de aceptación
 
-- [ ] Sin el perfil `otel`, la API no crea exportadores OTLP de trazas, métricas ni logs.
-- [ ] Con `otel`, las trazas, las métricas y los logs llegan a `OTLP_ENDPOINT`.
-- [ ] Un log exportado de un evento conserva `event.action` y `user.id` como atributos, también con `dev,otel`.
-- [ ] El muestreo es `1.0` con `dev` y `0.1` sin variable; `TRACING_SAMPLING_PROBABILITY` lo cambia.
-- [ ] Una petición que consulta la base de datos genera un span JDBC hijo del HTTP, sin valores de parámetros.
-- [ ] Se exportan métricas de Hikari, repositorios, HTTP y módulos de Modulith.
-- [ ] Las trazas, las métricas y los logs llevan `service.name`, `service.version` y `deployment.environment.name`.
-- [ ] `/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` responden sin autenticación y
+- [x] Sin el perfil `otel`, la API no crea exportadores OTLP de trazas, métricas ni logs.
+- [x] Con `otel`, las trazas, las métricas y los logs llegan a `OTLP_ENDPOINT`.
+- [x] Un log exportado de un evento conserva `event.action` y `user.id` como atributos, también con `dev,otel`.
+- [x] El muestreo es `1.0` con `dev` y `0.1` sin variable; `TRACING_SAMPLING_PROBABILITY` lo cambia.
+- [x] Una petición que consulta la base de datos genera un span JDBC hijo del HTTP, sin valores de parámetros.
+- [x] Se exportan métricas de Hikari, repositorios, HTTP y módulos de Modulith.
+- [x] Las trazas, las métricas y los logs llevan `service.name`, `service.version` y `deployment.environment.name`.
+- [x] `/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` responden sin autenticación y
       sin detalles; ningún otro endpoint de Actuator es accesible.
-- [ ] Las probes de health no generan trazas ni entran en `http.server.requests`.
-- [ ] Los criterios de #81 se siguen cumpliendo (ECS por defecto, texto en `dev`) con `logback-spring.xml`.
-- [ ] `docker compose --profile observability up -d` levanta `lgtm` publicado solo en `127.0.0.1`.
+- [x] Las probes de health no generan trazas ni entran en `http.server.requests`.
+- [x] Los criterios de #81 se siguen cumpliendo (ECS por defecto, texto en `dev`).
+- [x] `docker compose --profile observability up -d` levanta `lgtm` publicado solo en `127.0.0.1`.
 
 ## #83 Dashboards y alertas de Grafana como código
 
@@ -188,7 +192,7 @@ Pendiente de detallar en su PR. Alcance acordado:
 
 ### Endpoints
 
-Sin cambios en las respuestas de la API. Desde #82, públicos y sin detalles (solo `{"status": ...}`):
+Sin cambios en las respuestas de la API. Desde #82, públicos y sin componentes ni detalles:
 
 - `GET /actuator/health`
 - `GET /actuator/health/liveness`

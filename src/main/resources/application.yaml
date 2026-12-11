@@ -75,12 +75,49 @@ logging:
 
 management:
   tracing:
-    # No hay un servicio de confianza delante: el cliente no elige su trace.id ni fuerza el muestreo
     propagation:
       consume: []
     mdc:
       trace-id-key: trace.id
       span-id-key: span.id
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+    export:
+      otlp:
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  opentelemetry:
+    resource-attributes:
+      "[service.version]": ${spring.application.version:unknown}
+      "[deployment.environment.name]": ${DEPLOYMENT_ENVIRONMENT:local}
+  observations:
+    enable:
+      spring.security: false
   endpoints:
     access:
       default: none
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      access: read-only
+      probes:
+        enabled: true
+      show-details: never
+      show-components: never
+      # Es público y sin rate limit: limita las consultas a la base de datos
+      cache:
+        time-to-live: 5s
+
+jdbc:
+  includes: query
+  datasource-proxy:
+    include-parameter-values: false
