@@ -88,7 +88,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"4..\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
+          "expr": "(sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"4..\"}[$__rate_interval])) or vector(0)) /sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
           "legendFormat": "__auto",
           "refId": "A",
           "editorMode": "code",
@@ -157,7 +157,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
+          "expr": "(sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"5..\"}[$__rate_interval])) or vector(0)) /sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
           "legendFormat": "__auto",
           "refId": "A",
           "editorMode": "code",
@@ -365,7 +365,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"4..\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
+          "expr": "(sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"4..\"}[$__rate_interval])) or vector(0)) /sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
           "legendFormat": "4xx",
           "refId": "A",
           "editorMode": "code",
@@ -378,7 +378,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
+          "expr": "(sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\",status=~\"5..\"}[$__rate_interval])) or vector(0)) /sum(rate(http_server_requests_milliseconds_count{job=\"oikonomia-api\"}[$__rate_interval]))",
           "legendFormat": "5xx",
           "refId": "B",
           "editorMode": "code",
